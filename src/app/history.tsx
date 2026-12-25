@@ -1,6 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { BlurTargetView } from 'expo-blur';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/ads/sdk';
 import {
@@ -17,10 +19,29 @@ import {
 import { mergeEntries, ReceiptRow, TripRow, type Entry } from '@/features/activity';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { Chip, Divider, EmptyState, Field, IconButton, Segmented, Text, radius, space, useColors } from '@/ui';
+import {
+  Backdrop,
+  BlurTargetContext,
+  Chip,
+  Divider,
+  EmptyState,
+  Field,
+  IconButton,
+  MAX_WIDTH,
+  ROW_INSET,
+  Segmented,
+  Text,
+  TopBar,
+  type ViewRef,
+  radius,
+  space,
+  useColors,
+} from '@/ui';
 
 type Kind = 'all' | 'trips' | 'receipts';
 type Period = 'all' | PeriodKind;
+
+const BAR_HEIGHT = 60;
 
 function matches(entry: Entry, query: string): boolean {
   if (!query) return true;
@@ -33,6 +54,8 @@ function matches(entry: Entry, query: string): boolean {
 
 export default function HistoryScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const target = useRef<ViewRef>(null);
   const settings = useSettingsStore((state) => state.settings);
   const trips = useDataStore((state) => state.trips);
   const receipts = useDataStore((state) => state.receipts);
@@ -82,7 +105,7 @@ export default function HistoryScreen() {
         testID="history-search"
         right={
           search ? (
-            <IconButton icon="close-circle" label="Clear search" onPress={() => setSearch('')} color={colors.textMuted} />
+            <IconButton icon="close" label="Clear search" onPress={() => setSearch('')} />
           ) : (
             <MaterialCommunityIcons name="magnify" size={22} color={colors.textMuted} />
           )
@@ -114,67 +137,76 @@ export default function HistoryScreen() {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <SectionList
-        sections={sections}
-        keyExtractor={(entry) => entry.key}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          <EmptyState
-            icon={hasAnything ? 'text-search' : 'history'}
-            title={hasAnything ? 'No matching entries' : 'Nothing logged yet'}
-            body={
-              hasAnything
-                ? 'Try a different search, or widen the filters above.'
-                : 'Trips and receipts you save appear here, newest first.'
+    <View style={styles.root}>
+      <View style={styles.root}>
+        <BlurTargetView ref={target} style={StyleSheet.absoluteFill}>
+          <Backdrop />
+          <SectionList
+            sections={sections}
+            keyExtractor={(entry) => entry.key}
+            stickySectionHeadersEnabled={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR_HEIGHT + space.md }]}
+            ListHeaderComponent={header}
+            ListEmptyComponent={
+              <EmptyState
+                icon={hasAnything ? 'text-search' : 'history'}
+                title={hasAnything ? 'No matching entries' : 'Nothing logged yet'}
+                body={
+                  hasAnything
+                    ? 'Try a different search, or widen the filters above.'
+                    : 'Trips and receipts you save appear here, newest first.'
+                }
+              />
             }
+            renderSectionHeader={({ section }) => (
+              <Text variant="label" color="textMuted" accessibilityRole="header" style={styles.sectionTitle}>
+                {section.title}
+              </Text>
+            )}
+            renderItem={({ item, index, section }) => {
+              const first = index === 0;
+              const last = index === section.data.length - 1;
+              return (
+                <View
+                  style={[
+                    styles.row,
+                    { backgroundColor: colors.card, borderColor: colors.ghostEdge },
+                    first ? styles.rowFirst : null,
+                    last ? styles.rowLast : null,
+                  ]}>
+                  {first ? null : <Divider inset={ROW_INSET} />}
+                  {item.kind === 'trip' ? (
+                    <TripRow trip={item.trip} settings={settings} deductionMinor={deductions.get(item.trip.id) ?? 0} />
+                  ) : (
+                    <ReceiptRow receipt={item.receipt} />
+                  )}
+                </View>
+              );
+            }}
           />
-        }
-        renderSectionHeader={({ section }) => (
-          <Text variant="label" color="textMuted" accessibilityRole="header" style={styles.sectionTitle}>
-            {section.title}
-          </Text>
-        )}
-        renderItem={({ item, index, section }) => {
-          const first = index === 0;
-          const last = index === section.data.length - 1;
-          return (
-            <View
-              style={[
-                styles.row,
-                { backgroundColor: colors.surface, borderColor: colors.outline },
-                first ? styles.rowFirst : null,
-                last ? styles.rowLast : null,
-              ]}>
-              {first ? null : <Divider inset={space.lg + 40 + space.md} />}
-              {item.kind === 'trip' ? (
-                <TripRow trip={item.trip} settings={settings} deductionMinor={deductions.get(item.trip.id) ?? 0} />
-              ) : (
-                <ReceiptRow receipt={item.receipt} />
-              )}
-            </View>
-          );
-        }}
-      />
-      <AdBanner />
+        </BlurTargetView>
+        <BlurTargetContext.Provider value={target}>
+          <TopBar title="History" />
+        </BlurTargetContext.Provider>
+      </View>
+      {/* The banner has its own row under the list, so it never covers an entry. */}
+      <View style={{ paddingBottom: insets.bottom, backgroundColor: colors.canvas }}>
+        <AdBanner />
+      </View>
     </View>
   );
 }
 
-const BORDER = StyleSheet.hairlineWidth * 2;
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, width: '100%', maxWidth: 640 + space.lg * 2, alignSelf: 'center' },
-  header: { gap: space.md, paddingBottom: space.xs },
-  chipScroll: { marginHorizontal: -space.lg, flexGrow: 0 },
-  chips: { paddingHorizontal: space.lg, gap: space.sm, paddingVertical: 6 },
-  sectionTitle: { marginTop: space.lg, marginBottom: space.sm },
-  row: { borderLeftWidth: BORDER, borderRightWidth: BORDER, overflow: 'hidden' },
-  rowFirst: { borderTopWidth: BORDER, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  rowLast: { borderBottomWidth: BORDER, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  content: { paddingHorizontal: space.md, paddingBottom: space.xxl, width: '100%', maxWidth: MAX_WIDTH + space.md * 2, alignSelf: 'center' },
+  header: { gap: space.sm, paddingBottom: space.xxs },
+  chipScroll: { marginHorizontal: -space.md, flexGrow: 0 },
+  chips: { paddingHorizontal: space.md, gap: space.xs, paddingVertical: space.xxs },
+  sectionTitle: { marginTop: space.lg, marginBottom: space.xs },
+  row: { borderLeftWidth: 1, borderRightWidth: 1, overflow: 'hidden' },
+  rowFirst: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  rowLast: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
 });

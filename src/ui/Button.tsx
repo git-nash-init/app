@@ -2,18 +2,34 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Glass, type GlassTone } from './Glass';
 import { ScalePressable } from './Pressable';
 import { Text } from './Text';
-import { radius, space, TOUCH, useColors } from './theme';
+import { BUTTON_HEIGHT, space, TOUCH, useColors } from './theme';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+/**
+ * filled: the one indigo action on a page. tonal and outlined: quieter glass.
+ * text: the quietest, for "Skip" and "Not now". danger: delete actions.
+ */
 export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger';
+
+const TONE: Record<ButtonVariant, GlassTone> = {
+  filled: 'primary',
+  tonal: 'glass',
+  outlined: 'ghost',
+  text: 'ghost',
+  danger: 'danger',
+};
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: IconName;
+  /** Icon after the label, e.g. an arrow on "Continue". */
+  trailingIcon?: IconName;
   loading?: boolean;
   disabled?: boolean;
   /** Stretch to the container width (default) or hug the label. */
@@ -29,6 +45,7 @@ export function Button({
   onPress,
   variant = 'filled',
   icon,
+  trailingIcon,
   loading = false,
   disabled = false,
   block = true,
@@ -38,14 +55,8 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const colors = useColors();
-  const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
-    filled: { bg: colors.primary, fg: colors.onPrimary },
-    tonal: { bg: colors.primaryContainer, fg: colors.onPrimaryContainer },
-    outlined: { bg: 'transparent', fg: colors.primary, border: colors.outlineStrong },
-    text: { bg: 'transparent', fg: colors.primary },
-    danger: { bg: colors.dangerContainer, fg: colors.danger },
-  };
-  const { bg, fg, border } = palette[variant];
+  const fg =
+    variant === 'filled' ? colors.onPrimary : variant === 'danger' ? colors.danger : variant === 'text' ? colors.accent : colors.text;
 
   return (
     <ScalePressable
@@ -56,22 +67,20 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       testID={testID}
-      style={[
-        styles.base,
-        compact ? styles.compact : null,
-        { backgroundColor: bg, borderColor: border ?? 'transparent', alignSelf: block ? 'stretch' : 'flex-start' },
-        style,
-      ]}>
-      <View style={styles.content}>
-        {loading ? (
-          <ActivityIndicator size="small" color={fg} />
-        ) : icon ? (
-          <MaterialCommunityIcons name={icon} size={20} color={fg} />
-        ) : null}
-        <Text variant="bodyStrong" style={{ color: fg }} numberOfLines={1}>
-          {label}
-        </Text>
-      </View>
+      style={[{ alignSelf: block ? 'stretch' : 'flex-start' }, style]}>
+      <Glass tone={TONE[variant]} style={[styles.base, compact ? styles.compact : null]}>
+        <View style={styles.content}>
+          {loading ? (
+            <ActivityIndicator size="small" color={fg} />
+          ) : icon ? (
+            <MaterialCommunityIcons name={icon} size={20} color={fg} />
+          ) : null}
+          <Text variant={compact ? 'smallStrong' : 'bodyStrong'} style={{ color: fg }} numberOfLines={1}>
+            {label}
+          </Text>
+          {trailingIcon && !loading ? <MaterialCommunityIcons name={trailingIcon} size={20} color={fg} /> : null}
+        </View>
+      </Glass>
     </ScalePressable>
   );
 }
@@ -83,9 +92,11 @@ export interface IconButtonProps {
   color?: string;
   disabled?: boolean;
   testID?: string;
+  tone?: GlassTone;
 }
 
-export function IconButton({ icon, onPress, label, color, disabled, testID }: IconButtonProps) {
+/** Round glass button. The 44dp disc sits in a 48dp touch target. */
+export function IconButton({ icon, onPress, label, color, disabled, testID, tone = 'ghost' }: IconButtonProps) {
   const colors = useColors();
   return (
     <ScalePressable
@@ -93,24 +104,22 @@ export function IconButton({ icon, onPress, label, color, disabled, testID }: Ic
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       hitSlop={4}
       pressedScale={0.9}
       testID={testID}
-      style={styles.iconButton}>
-      <MaterialCommunityIcons name={icon} size={24} color={color ?? colors.text} />
+      style={styles.iconHit}>
+      <Glass tone={tone} style={styles.iconDisc}>
+        <MaterialCommunityIcons name={icon} size={22} color={color ?? (tone === 'bar' ? colors.onBar : colors.text)} />
+      </Glass>
     </ScalePressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    minHeight: TOUCH + 4,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: space.xl,
-    justifyContent: 'center',
-  },
-  compact: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.md },
-  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
-  iconButton: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
+  base: { minHeight: BUTTON_HEIGHT, paddingHorizontal: space.xl, justifyContent: 'center' },
+  compact: { minHeight: 40, paddingHorizontal: space.md },
+  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
+  iconHit: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
+  iconDisc: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

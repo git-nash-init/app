@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import { Text } from './Text';
-import { radius, space, TOUCH, type, useColors } from './theme';
+import { BUTTON_HEIGHT, radius, space, type, useColors } from './theme';
 
 // The box already shows focus with its border; this hides the browser's own ring in the web preview.
 const WEB_NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
@@ -14,13 +14,15 @@ export interface FieldProps extends Omit<TextInputProps, 'style'> {
   prefix?: string;
   suffix?: string;
   right?: ReactNode;
+  /** Larger numerals, for the one figure a page is about (distance, total). */
+  large?: boolean;
 }
 
-/** Outlined text field with a persistent label above it, so the label never disappears while typing. */
-export function Field({ label, error, helper, prefix, suffix, right, onFocus, onBlur, multiline, ...rest }: FieldProps) {
+/** Capsule text field with a persistent label above it, so the label never disappears while typing. */
+export function Field({ label, error, helper, prefix, suffix, right, large, onFocus, onBlur, multiline, ...rest }: FieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.outlineStrong;
+  const borderColor = error ? colors.danger : focused ? colors.primary : colors.inputEdge;
 
   return (
     <View style={styles.wrap}>
@@ -30,17 +32,18 @@ export function Field({ label, error, helper, prefix, suffix, right, onFocus, on
       <View
         style={[
           styles.box,
-          { borderColor, backgroundColor: colors.surface, borderWidth: focused || error ? 2 : 1 },
+          { borderColor, backgroundColor: colors.inputFill, borderWidth: focused || error ? 1.5 : 1 },
+          large ? styles.large : null,
           multiline ? styles.multiline : null,
         ]}>
         {prefix ? (
-          <Text color="textMuted" style={styles.affix}>
+          <Text variant={large ? 'title' : 'body'} color="textMuted" style={styles.affix}>
             {prefix}
           </Text>
         ) : null}
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor={colors.outlineStrong}
+          placeholderTextColor={colors.textFaint}
           selectionColor={colors.primary}
           multiline={multiline}
           onFocus={(event) => {
@@ -51,11 +54,18 @@ export function Field({ label, error, helper, prefix, suffix, right, onFocus, on
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, type.body, { color: colors.text }, multiline ? styles.inputMultiline : null, WEB_NO_OUTLINE]}
+          style={[
+            styles.input,
+            large ? styles.inputLarge : type.body,
+            // lineHeight on a single-line Android input clips descenders, so it is left to the font.
+            { color: colors.text, lineHeight: undefined },
+            multiline ? styles.inputMultiline : null,
+            WEB_NO_OUTLINE,
+          ]}
           {...rest}
         />
         {suffix ? (
-          <Text color="textMuted" style={styles.affix}>
+          <Text variant={large ? 'title' : 'body'} color="textMuted" style={styles.affix}>
             {suffix}
           </Text>
         ) : null}
@@ -75,17 +85,19 @@ export function Field({ label, error, helper, prefix, suffix, right, onFocus, on
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.xs + 2 },
+  wrap: { gap: space.xs },
   box: {
-    minHeight: TOUCH + 4,
-    borderRadius: radius.md,
+    minHeight: BUTTON_HEIGHT,
+    borderRadius: BUTTON_HEIGHT / 2,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: space.md + 2,
-    gap: space.sm,
+    paddingHorizontal: space.lg,
+    gap: space.xs,
   },
-  multiline: { alignItems: 'flex-start', paddingVertical: space.sm },
-  input: { flex: 1, paddingVertical: space.sm, minWidth: 0 },
-  inputMultiline: { minHeight: 72, textAlignVertical: 'top' },
+  large: { minHeight: 68, borderRadius: 34, paddingHorizontal: space.xl },
+  multiline: { alignItems: 'flex-start', paddingVertical: space.sm, borderRadius: radius.xl },
+  input: { flex: 1, paddingVertical: space.xs, minWidth: 0 },
+  inputLarge: { fontFamily: type.display.fontFamily, fontSize: 28 },
+  inputMultiline: { minHeight: 76, textAlignVertical: 'top' },
   affix: { flexShrink: 0 },
 });

@@ -9,12 +9,14 @@ import {
 
 export interface ScalePressableProps extends Omit<RNPressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
+  /** Layout of the control within its parent (flex, width). `style` is for what is inside it. */
+  containerStyle?: StyleProp<ViewStyle>;
   /** How far the control shrinks while pressed. 1 disables the effect. */
   pressedScale?: number;
 }
 
 /** Pressable with a quick spring "give" on touch: the app's standard press feedback. */
-export function ScalePressable({ style, pressedScale = 0.97, onPressIn, onPressOut, disabled, ...rest }: ScalePressableProps) {
+export function ScalePressable({ style, containerStyle, pressedScale = 0.97, onPressIn, onPressOut, disabled, ...rest }: ScalePressableProps) {
   // Held in state (not a ref) so it can be read while rendering.
   const [scale] = useState(() => new Animated.Value(1));
 
@@ -23,6 +25,7 @@ export function ScalePressable({ style, pressedScale = 0.97, onPressIn, onPressO
 
   return (
     <RNPressable
+      style={containerStyle}
       disabled={disabled}
       onPressIn={(event) => {
         animate(pressedScale);

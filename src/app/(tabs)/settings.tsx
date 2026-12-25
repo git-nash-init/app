@@ -11,7 +11,9 @@ import {
   CURRENCIES,
   currencySymbol,
   formatDate,
-  parseDecimal,
+  numberText,
+  parsePercent,
+  parseRate,
   RATES_REVIEWED_ON,
   REGION_ORDER,
   REGIONS,
@@ -20,15 +22,27 @@ import {
   type DistanceUnit,
   type RateMode,
 } from '@/domain';
+import { startExportFlow } from '@/features/exportFlow';
 import { describeRate, describeRateSource } from '@/features/rates';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { Button, Card, Chip, Divider, Field, ListRow, Screen, SectionHeader, Segmented, Text, confirm, notify, space, toast } from '@/ui';
-
-/** Trims float noise ("0.7250000001") without forcing trailing zeros. */
-function numberText(value: number): string {
-  return String(Number(value.toFixed(4)));
-}
+import {
+  Button,
+  Card,
+  Chip,
+  Divider,
+  Field,
+  ListRow,
+  ROW_INSET,
+  Screen,
+  SectionHeader,
+  Segmented,
+  Text,
+  confirm,
+  notify,
+  space,
+  toast,
+} from '@/ui';
 
 export default function SettingsScreen() {
   const settings = useSettingsStore((state) => state.settings);
@@ -49,8 +63,8 @@ export default function SettingsScreen() {
 
   const commitRate = () => {
     if (rateDraft === null) return;
-    const value = parseDecimal(rateDraft);
-    if (value === null || value > 100) {
+    const value = parseRate(rateDraft);
+    if (value === null) {
       setRateError(`Enter an amount per ${unitLabel(unit, 'long').replace(/s$/, '')}, such as 0.50`);
       return;
     }
@@ -61,8 +75,8 @@ export default function SettingsScreen() {
 
   const commitTax = () => {
     if (taxDraft === null) return;
-    const value = parseDecimal(taxDraft);
-    if (value === null || value > 100) {
+    const value = parsePercent(taxDraft);
+    if (value === null) {
       setTaxError('Enter a percentage between 0 and 100');
       return;
     }
@@ -219,7 +233,7 @@ export default function SettingsScreen() {
         />
         {privacyOptionsRequired ? (
           <>
-            <Divider inset={space.lg + 40 + space.md} />
+            <Divider inset={ROW_INSET} />
             <ListRow
               icon="shield-account-outline"
               title="Ad privacy choices"
@@ -232,15 +246,27 @@ export default function SettingsScreen() {
         ) : null}
         {appConfig.privacyPolicyUrl ? (
           <>
-            <Divider inset={space.lg + 40 + space.md} />
+            <Divider inset={ROW_INSET} />
             <ListRow icon="file-document-outline" title="Privacy policy" subtitle="Opens in your browser" onPress={openPrivacyPolicy} chevron />
           </>
         ) : null}
       </Card>
 
+      <SectionHeader title="Setup" />
+      <Card padded={false}>
+        <ListRow
+          icon="restart"
+          title="Replay setup"
+          subtitle="Region, mileage rate and tax rate"
+          onPress={() => router.push('/onboarding')}
+          chevron
+          testID="replay-setup"
+        />
+      </Card>
+
       <SectionHeader title="Your data" />
       <Card style={styles.block}>
-        <Button label="Export tax report" icon="file-export-outline" variant="tonal" onPress={() => router.push('/export')} />
+        <Button label="Export tax report" icon="file-export-outline" variant="tonal" onPress={startExportFlow} />
         <Button
           label="Delete all trips and receipts"
           icon="trash-can-outline"
@@ -276,7 +302,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  block: { gap: space.md },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  rate: { gap: space.xs },
+  block: { gap: space.sm },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  rate: { gap: space.xxs },
 });

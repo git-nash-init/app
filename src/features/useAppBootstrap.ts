@@ -1,4 +1,3 @@
-import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -6,6 +5,7 @@ import { initAds } from '@/ads/sdk';
 import { seedSampleData } from '@/db/seed';
 import { useDataStore } from '@/store/dataStore';
 import { useEntitlementsStore } from '@/store/entitlementsStore';
+import { useOnboardingStore } from '@/store/onboardingStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
 export type BootState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
@@ -14,7 +14,10 @@ export type BootState = { status: 'loading' } | { status: 'ready' } | { status: 
  * Start-up order matters:
  *  1. open the database and load everything the first screen needs (splash stays up);
  *  2. show the app;
- *  3. only then start consent + ads, so a slow network can never delay the UI.
+ *  3. only then start consent + ads, so a slow network can never delay the UI, and
+ *     not before the first-run setup is finished, so the consent form never interrupts it.
+ *
+ * The splash screen is hidden by the root layout, once fonts are ready as well.
  */
 export function useAppBootstrap(): { boot: BootState; retry: () => void } {
   const [boot, setBoot] = useState<BootState>({ status: 'loading' });
@@ -25,7 +28,11 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
     (async () => {
       try {
         await useSettingsStore.getState().load();
-        await Promise.all([useDataStore.getState().load(), useEntitlementsStore.getState().load()]);
+        await Promise.all([
+          useDataStore.getState().load(),
+          useEntitlementsStore.getState().load(),
+          useOnboardingStore.getState().load(),
+        ]);
 
         // Development builds start with sample data so every screen has something to show.
         const { firstRun, settings } = useSettingsStore.getState();
@@ -37,8 +44,6 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
         if (!cancelled) setBoot({ status: 'ready' });
       } catch (error) {
         if (!cancelled) setBoot({ status: 'error', message: error instanceof Error ? error.message : String(error) });
-      } finally {
-        SplashScreen.hideAsync().catch(() => undefined);
       }
     })();
     return () => {
@@ -46,15 +51,16 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
     };
   }, [attempt]);
 
+  const onboarded = useOnboardingStore((state) => state.done);
   useEffect(() => {
-    if (boot.status !== 'ready') return;
+    if (boot.status !== 'ready' || !onboarded) return;
     initAds().catch(() => undefined);
     // Consent may have failed offline; try again whenever the app returns to the foreground.
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') initAds().catch(() => undefined);
     });
     return () => subscription.remove();
-  }, [boot.status]);
+  }, [boot.status, onboarded]);
 
   const retry = useCallback(() => {
     setBoot({ status: 'loading' });

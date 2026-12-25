@@ -9,7 +9,7 @@ import type { IsoDate } from '@/domain/types';
 import { Field } from './Field';
 import { ScalePressable } from './Pressable';
 import { Text } from './Text';
-import { radius, space, TOUCH, useColors } from './theme';
+import { BUTTON_HEIGHT, space, useColors } from './theme';
 
 export interface DateFieldProps {
   label: string;
@@ -65,7 +65,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${formatDate(value, { weekday: true })}`}
         accessibilityHint="Opens the date picker"
-        style={[styles.box, { borderColor: colors.outlineStrong, backgroundColor: colors.surface }]}>
+        style={[styles.box, { borderColor: colors.inputEdge, backgroundColor: colors.inputFill }]}>
         <View style={styles.row}>
           <Text>{formatDate(value, { weekday: true })}</Text>
           <MaterialCommunityIcons name="calendar-month-outline" size={22} color={colors.textMuted} />
@@ -76,7 +76,7 @@ export function DateField({ label, value, onChange }: DateFieldProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.xs + 2 },
-  box: { minHeight: TOUCH + 4, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: space.md + 2, justifyContent: 'center' },
+  wrap: { gap: space.xs },
+  box: { minHeight: BUTTON_HEIGHT, borderRadius: BUTTON_HEIGHT / 2, borderWidth: 1, paddingHorizontal: space.lg, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

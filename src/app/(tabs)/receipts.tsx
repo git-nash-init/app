@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -15,13 +14,29 @@ import {
   type ReceiptCategory,
 } from '@/domain';
 import { CATEGORY_ICON, ReceiptRow } from '@/features/activity';
+import { startReceiptFlow } from '@/features/receiptFlow';
 import { importBatch, prepareDraft } from '@/features/scanFlow';
 import { captureReceipt, pickReceipts, type PickedImage } from '@/services/images';
 import { useDataStore } from '@/store/dataStore';
-import { useReceiptDraft } from '@/store/draftStore';
 import { useEntitlementsStore } from '@/store/entitlementsStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { Button, Card, Chip, Divider, EmptyState, Screen, SectionHeader, Sheet, Text, notify, space, toast, useColors } from '@/ui';
+import {
+  ActionCard,
+  Button,
+  Card,
+  Chip,
+  Divider,
+  EmptyState,
+  ROW_INSET,
+  Screen,
+  SectionHeader,
+  Sheet,
+  Text,
+  notify,
+  space,
+  toast,
+  useColors,
+} from '@/ui';
 
 type Filter = 'all' | 'review' | ReceiptCategory;
 
@@ -57,16 +72,13 @@ export default function ReceiptsScreen() {
       .reduce((sum, receipt) => sum + receipt.amountMinor, 0);
   }, [receipts, today, settings.currency]);
 
-  const openNewReceipt = () => router.push({ pathname: '/receipt/[id]', params: { id: 'new' } });
-
   /** One photo: read it (if allowed) and open the form with the values filled in. */
   const openSingle = async (image: PickedImage, useOcr: boolean) => {
     setBusy(useOcr ? 'Reading receipt…' : 'Saving photo…');
     try {
       const draft = await prepareDraft(image, useOcr, settings.region);
       if (useOcr) await spendScans(1);
-      useReceiptDraft.getState().set(draft);
-      openNewReceipt();
+      startReceiptFlow(draft);
     } catch {
       notify('Could not use that photo', 'Try taking the photo again, or add the receipt by hand.');
     } finally {
@@ -146,8 +158,38 @@ export default function ReceiptsScreen() {
     <Screen
       title="Receipts"
       subtitle={`${formatMoney(monthTotal, settings.currency)} in ${formatMonthYear(today)}`}>
-      <Card style={styles.actions}>
-        <Button label="Scan a receipt" icon="camera-outline" onPress={onScan} disabled={busy !== null} testID="scan-receipt" />
+      <View style={styles.actions}>
+        <ActionCard
+          emphasis
+          icon="camera-outline"
+          title="Scan a receipt"
+          body="Take a photo and the details are read for you"
+          onPress={onScan}
+          disabled={busy !== null}
+          testID="scan-receipt"
+        />
+        <View style={styles.actionRow}>
+          <View style={styles.flex}>
+            <Button
+              label="Import"
+              icon="image-multiple-outline"
+              variant="tonal"
+              onPress={() => onImport().catch(() => undefined)}
+              disabled={busy !== null}
+              testID="import-receipts"
+            />
+          </View>
+          <View style={styles.flex}>
+            <Button
+              label="Type it in"
+              icon="pencil-outline"
+              variant="outlined"
+              onPress={() => startReceiptFlow(null)}
+              disabled={busy !== null}
+              testID="add-receipt-manual"
+            />
+          </View>
+        </View>
         {busy ? (
           <View style={styles.busy} accessibilityLiveRegion="polite">
             <ActivityIndicator color={colors.primary} />
@@ -162,31 +204,7 @@ export default function ReceiptsScreen() {
               : `You have used today's ${FREE_SCANS_PER_DAY} free scans. Watch a short ad for ${SCANS_PER_REWARD} more, or add receipts by hand.`}
           </Text>
         )}
-        <View style={styles.actionRow}>
-          <View style={styles.flex}>
-            <Button
-              label="Import"
-              icon="image-multiple-outline"
-              variant="tonal"
-              compact
-              onPress={() => onImport().catch(() => undefined)}
-              disabled={busy !== null}
-              testID="import-receipts"
-            />
-          </View>
-          <View style={styles.flex}>
-            <Button
-              label="Type it in"
-              icon="pencil-outline"
-              variant="outlined"
-              compact
-              onPress={openNewReceipt}
-              disabled={busy !== null}
-              testID="add-receipt-manual"
-            />
-          </View>
-        </View>
-      </Card>
+      </View>
 
       {receipts.length === 0 ? (
         <Card>
@@ -228,7 +246,7 @@ export default function ReceiptsScreen() {
             <Card padded={false}>
               {visible.map((receipt, index) => (
                 <Fragment key={receipt.id}>
-                  {index > 0 ? <Divider inset={space.lg + 40 + space.md} /> : null}
+                  {index > 0 ? <Divider inset={ROW_INSET} /> : null}
                   <ReceiptRow receipt={receipt} />
                 </Fragment>
               ))}
@@ -272,10 +290,10 @@ export default function ReceiptsScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: space.md },
-  actionRow: { flexDirection: 'row', gap: space.md },
+  actions: { gap: space.sm },
+  actionRow: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
   busy: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  chipScroll: { marginHorizontal: -space.lg, flexGrow: 0 },
-  chips: { paddingHorizontal: space.lg, gap: space.sm, paddingVertical: 6 },
+  chipScroll: { marginHorizontal: -space.md, flexGrow: 0 },
+  chips: { paddingHorizontal: space.md, gap: space.xs, paddingVertical: space.xxs },
 });

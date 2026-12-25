@@ -53,13 +53,14 @@ export function ToastHost() {
       style={[
         styles.toast,
         {
-          backgroundColor: colors.text,
-          bottom: insets.bottom + 96,
+          backgroundColor: colors.barSolid,
+          borderColor: colors.barEdge,
+          bottom: insets.bottom + 112,
           opacity: progress,
           transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
         },
       ]}>
-      <Text variant="smallStrong" style={{ color: colors.background }} align="center">
+      <Text variant="smallStrong" color="onBar" align="center">
         {message}
       </Text>
     </Animated.View>
@@ -105,9 +106,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignSelf: 'center',
     maxWidth: 360,
+    marginHorizontal: space.md,
     paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    borderRadius: radius.md,
-    elevation: 6,
+    paddingVertical: space.sm,
+    borderRadius: radius.xl,
+    borderWidth: 1,
   },
 });

@@ -1,8 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Glass } from './Glass';
 import { ScalePressable } from './Pressable';
 import { Text } from './Text';
-import { radius, space, TOUCH, useColors } from './theme';
+import { space, useColors } from './theme';
 
 export interface SegmentedProps<T extends string> {
   options: readonly { value: T; label: string }[];
@@ -11,13 +12,11 @@ export interface SegmentedProps<T extends string> {
   label?: string;
 }
 
+/** Two or three choices in one glass capsule; the chosen one is a brighter pill inside it. */
 export function Segmented<T extends string>({ options, value, onChange, label }: SegmentedProps<T>) {
   const colors = useColors();
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      style={[styles.track, { backgroundColor: colors.surfaceVariant }]}>
+    <Glass tone="ghost" accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.track}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -28,30 +27,31 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             accessibilityState={{ selected }}
             accessibilityLabel={option.label}
             pressedScale={0.98}
-            style={[
-              styles.segment,
-              selected ? { backgroundColor: colors.surface, borderColor: colors.outline } : null,
-            ]}>
-            <Text variant="smallStrong" color={selected ? 'text' : 'textMuted'} numberOfLines={1}>
-              {option.label}
-            </Text>
+            containerStyle={styles.flex}>
+            {selected ? (
+              <Glass tone="selected" style={styles.segment}>
+                <Text variant="smallStrong" numberOfLines={1}>
+                  {option.label}
+                </Text>
+              </Glass>
+            ) : (
+              <View style={[styles.segment, styles.idle]}>
+                <Text variant="small" numberOfLines={1} style={{ color: colors.textMuted }}>
+                  {option.label}
+                </Text>
+              </View>
+            )}
           </ScalePressable>
         );
       })}
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: radius.md, padding: space.xs, gap: space.xs },
-  segment: {
-    flex: 1,
-    minHeight: TOUCH - 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.sm,
-  },
+  track: { flexDirection: 'row', padding: 4, gap: 4 },
+  flex: { flex: 1 },
+  segment: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs },
+  // Same box as the glass pill (which has a 1dp edge), so labels do not shift when selected.
+  idle: { borderWidth: 1, borderColor: 'transparent' },
 });

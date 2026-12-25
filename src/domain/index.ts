@@ -7,3 +7,4 @@ export * from './summary';
 export * from './report';
 export * from './ocrParse';
 export * from './geo';
+export * from './forms';

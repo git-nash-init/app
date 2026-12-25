@@ -43,7 +43,7 @@ export function TripRow({ trip, settings, deductionMinor }: { trip: Trip; settin
   return (
     <ListRow
       icon={business ? 'briefcase-outline' : 'home-outline'}
-      iconTone={business ? 'primary' : 'neutral'}
+      iconTone={business ? 'accent' : 'neutral'}
       title={tripTitle(trip)}
       subtitle={`${formatDate(trip.date)} · ${business ? 'Business' : 'Personal'}${trip.source === 'gps' ? ' · GPS' : ''}`}
       value={formatDistance(trip.distanceM, settings.distanceUnit)}
@@ -58,7 +58,7 @@ export function ReceiptRow({ receipt }: { receipt: Receipt }) {
   return (
     <ListRow
       icon={CATEGORY_ICON[receipt.category]}
-      iconTone="tertiary"
+      iconTone="neutral"
       leading={receipt.imageUri ? <Image source={{ uri: receipt.imageUri }} style={styles.thumb} accessibilityIgnoresInvertColors /> : undefined}
       title={receipt.merchant || 'Unnamed receipt'}
       subtitle={`${formatDate(receipt.date)} · ${CATEGORY_LABEL[receipt.category]}`}
