@@ -18,7 +18,6 @@ import {
   taxYearLabel,
   taxYearOf,
   todayIso,
-  unitLabel,
   type PeriodKind,
 } from '@/domain';
 import { CATEGORY_ICON, mergeEntries, ReceiptRow, TripRow } from '@/features/activity';
@@ -108,8 +107,8 @@ export default function DashboardScreen() {
       <View style={styles.tiles}>
         <StatTile
           icon="map-marker-distance"
-          label={`Business ${unitLabel(settings.distanceUnit)}`}
-          value={formatDistance(summary.businessDistanceM, settings.distanceUnit, false)}
+          label="Business"
+          value={formatDistance(summary.businessDistanceM, settings.distanceUnit)}
           caption={`${summary.businessTripCount} ${summary.businessTripCount === 1 ? 'trip' : 'trips'}`}
         />
         <StatTile icon="cash-multiple" label="Deduction" value={money(summary.mileageDeductionMinor)} caption="from mileage" />

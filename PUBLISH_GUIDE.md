@@ -161,12 +161,13 @@ Graphics:
 | Asset | Requirement | Source |
 |---|---|---|
 | App icon | 512 × 512 PNG | Export from `assets/brand/icon.svg` (a placeholder mark; replace it if you have a real logo) |
-| Feature graphic | 1024 × 500 PNG or JPG | Make one: brand green `#0B5D4E`, icon, the line "Mileage and receipts, logged in seconds." |
+| Feature graphic | 1024 × 500 PNG or JPG | Make one: night background `#171721`, a soft indigo `#5266EB` glow, the icon, and the line "Mileage and receipts, logged in seconds." in Inter. Colours and type are in `DESIGN.md`. |
 | Phone screenshots | 2 to 8, 9:16, at least 1080 px wide for promotion eligibility | Take on a phone running a debug build, which starts with sample data (invented merchant names) |
 
-Recommended screenshot order: Dashboard, Log Mileage with the deduction card, Receipts,
-Export report, History. Switch region in Settings before capturing each market's set
-(section 3.3).
+Recommended screenshot order: Dashboard, the "Where did you go?" trip page with the
+deduction card, Receipts, the export summary page, History. The app follows the phone's
+light or dark theme; capture one theme for the whole set (dark shows the glass best).
+Switch region in Settings before capturing each market's set (section 3.3).
 
 ---
 
@@ -305,7 +306,7 @@ store listing**. Create three, each targeted by **Country / region**:
 | Screenshots | Region United States: `$`, miles, "IRS standard mileage rate" | Region United Kingdom: `£`, miles, "HMRC mileage allowance" | Region Canada: `CA$`, km, "CRA automobile allowance rate" |
 
 To capture each set: in a debug build open **Settings › Region**, pick the country, then
-screenshot Dashboard, Log Mileage, Receipts and Export. Dates switch format with the
+screenshot Dashboard, the trip page, Receipts and the export summary. Dates switch format with the
 region as well (month-first for the US and Canada, day-first for the UK).
 
 Only name a tax authority to describe the rate the app applies. Do not imply that the
@@ -423,14 +424,19 @@ Internal testing is available within minutes and needs no review.
 Run this on the internal-testing build, with your phone registered as an AdMob test
 device (2.4). These are the parts that could not be verified without a physical device.
 
-- [ ] First launch: region, currency and units match the phone's settings.
+- [ ] First launch opens the setup pages. The region preselected on "Where do you work?" matches the phone's settings. Finish setup, close and reopen the app: it opens on the Dashboard.
+- [ ] Fresh install again, tap **Skip**: the Dashboard uses the phone's region, currency and units.
+- [ ] No consent form or ad appears during setup.
+- [ ] Glass: on Android 12 or later the tab bar and the header of each step page blur the content scrolling under them, and scrolling stays smooth. On older phones they are a solid tint instead.
+- [ ] Switch the phone between light and dark theme: every page follows and stays readable.
 - [ ] Set the phone region to a EU country or the UK: the consent form appears before any ad.
 - [ ] Banner shows at the bottom of Dashboard and History, and nowhere else.
-- [ ] Log Mileage: start the trip timer, allow location, drive or walk; distance increases; Stop fills the form.
-- [ ] Receipts: scan a real receipt; merchant, date and total are filled in; the photo is attached.
+- [ ] Log Mileage › Track with GPS: allow location, drive or walk; distance increases; **Stop and continue** opens the trip pages with the distance filled in.
+- [ ] Log Mileage › Enter a trip: the three pages save a trip, and the Android back button steps back one page at a time.
+- [ ] Receipts: scan a real receipt; merchant, date and total are filled in on "Check the details"; the photo is attached after saving.
 - [ ] Import several photos at once; they arrive flagged "Review".
 - [ ] After five scans, the sixth offers a rewarded ad; watching it adds ten scans.
-- [ ] Export: PDF and CSV both open the share sheet after a rewarded ad; the PDF reads correctly.
+- [ ] Export: choose a period, continue to "Choose a format"; PDF and CSV both open the share sheet after a rewarded ad; the PDF reads correctly.
 - [ ] Saving four entries in one session shows at most one interstitial, never on launch.
 - [ ] Turn on airplane mode: logging, scanning and export all still work.
 - [ ] Settings › Delete all trips and receipts empties the app.

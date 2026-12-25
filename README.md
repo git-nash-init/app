@@ -5,17 +5,19 @@ contractors. Android app built with Expo (React Native) and TypeScript.
 
 - **Site and privacy policy:** https://milesnap-rho.vercel.app (source in [`site/`](site))
 - **Publishing:** see [`PUBLISH_GUIDE.md`](PUBLISH_GUIDE.md)
+- **Design system:** see [`DESIGN.md`](DESIGN.md)
 
 ## What it does
 
 | Area | Behaviour |
 |---|---|
-| Log Mileage | Manual trips (from, to, purpose, distance) or a GPS trip timer that measures distance while the app is open. |
+| Setup | A six-page first-run setup: region, mileage rate, tax rate and what the app asks permission for. Shown once; replay it from Settings. |
+| Log Mileage | A trip in three short pages (purpose, route and distance, review), or a GPS trip timer that measures distance while the app is open and then fills the distance in. |
 | Deductions | Each business trip is priced at the official rate for its date: IRS (US), HMRC (UK), CRA (Canada), including the lower tier after 10,000 mi / 5,000 km in a tax year. Any other region uses a custom rate in USD, GBP, CAD, EUR, INR or AUD. |
-| Receipts | Camera or photo picker, on-device ML Kit text recognition to prefill merchant, date and total, six categories, compressed image kept in app storage. |
+| Receipts | Camera or photo picker, on-device ML Kit text recognition to prefill merchant, date and total, then three short pages (check details, category, review). Compressed image kept in app storage. |
 | Dashboard | Business distance, mileage deduction, receipt expenses and estimated tax savings for the month or tax year. |
 | History | Search, filter by type and period, tap to edit or delete. |
-| Export | PDF or CSV report for any month or tax year, shared through the Android share sheet. |
+| Export | Pick a period, check the totals, choose PDF or CSV. Shared through the Android share sheet. |
 | Ads | AdMob banner on Dashboard and History, rewarded ads for exports and extra scans, one capped interstitial per session, Google UMP consent before any ad loads. |
 
 Everything is stored in SQLite on the device. There is no backend and no account.
@@ -95,13 +97,15 @@ All limits are constants in [`src/ads/gating.ts`](src/ads/gating.ts) and are uni
 ```
 app.config.ts          build-time config from the environment
 plugins/               release-signing config plugin
-src/app/               screens (expo-router): (tabs)/, trip/[id], receipt/[id], history, export
+src/app/               screens (expo-router): onboarding/, (tabs)/, trip/new/, trip/track,
+                       receipt/new/, export/, history, and trip/[id], receipt/[id] for editing
+src/features/          flow logic shared between pages (trip, receipt, export, onboarding)
 src/domain/            pure logic: rates, deductions, summaries, OCR parsing, reports
 src/db/                SQLite schema, migrations, repositories, dev sample data
 src/store/             Zustand stores mirroring the database
 src/services/          images, OCR, GPS trip timer, export
 src/ads/               consent, ad loading, gating rules, monetisation flows
-src/ui/                theme tokens and shared components
+src/ui/                theme tokens, the Glass surface and shared components (see DESIGN.md)
 src/__tests__/         unit tests
 site/                  landing page, privacy policy, app-ads.txt (deployed to Vercel)
 docs/SUPABASE_SYNC.md  design for optional cloud sync (not implemented)
