@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MileSnap: mileage tracker and receipt scanner for contractors</title>
+    <meta name="description" content="Free Android app for freelancers, gig workers and contractors. Log business mileage, scan receipts on your phone and export tax reports. IRS, HMRC and CRA rates built in." />
+    <meta name="theme-color" content="#0B5D4E" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="40" height="40" />MileSnap</a>
+        <nav aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#rates">Rates</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap hero">
+        <div>
+          <span class="badge">Coming soon to Google Play</span>
+          <h1>Mileage and receipts, logged in seconds.</h1>
+          <p class="lede">
+            MileSnap is a free Android app for freelancers, gig workers and contractors. Track business miles, scan
+            receipts on your phone, and hand your accountant a clean report at tax time.
+          </p>
+          <a class="button" href="#features">See what it does</a>
+          <a class="button secondary" href="/privacy">Privacy policy</a>
+          <p class="note">No account. No subscription. Your log stays on your phone.</p>
+        </div>
+        <div class="phones" aria-label="Screenshots of the MileSnap app">
+          <div class="phone"><img src="/img/dashboard.png" width="780" height="1688" alt="Dashboard showing estimated tax savings, business miles and expenses by category" /></div>
+          <div class="phone"><img src="/img/mileage.png" width="780" height="1688" alt="Log Mileage screen showing the deduction for a 24.5 mile trip" loading="lazy" /></div>
+        </div>
+      </div>
+
+      <section id="features">
+        <div class="wrap">
+          <h2>Everything a self-employed driver needs, nothing else</h2>
+          <div class="grid">
+            <div class="card">
+              <div class="mark" aria-hidden="true">1</div>
+              <h3>Quick mileage logger</h3>
+              <p>Type a trip in a few taps, or start the GPS trip timer and let the app measure the distance while it is open. Mark each trip business or personal.</p>
+            </div>
+            <div class="card">
+              <div class="mark" aria-hidden="true">2</div>
+              <h3>Receipt scanner</h3>
+              <p>Photograph a receipt and the merchant, date and total are read on your phone. Sort into Fuel, Meals, Tools, Supplies, Software or Other.</p>
+            </div>
+            <div class="card">
+              <div class="mark" aria-hidden="true">3</div>
+              <h3>Deductions worked out for you</h3>
+              <p>Each business trip is priced at the official rate for its date, including the lower rate after the yearly distance limit in the UK and Canada.</p>
+            </div>
+            <div class="card">
+              <div class="mark" aria-hidden="true">4</div>
+              <h3>Month and tax-year summary</h3>
+              <p>See deductible distance, expenses and an estimate of what they are worth at your tax rate. Search and edit your full history.</p>
+            </div>
+            <div class="card">
+              <div class="mark" aria-hidden="true">5</div>
+              <h3>Accountant-ready reports</h3>
+              <p>Export a PDF or CSV for any month or tax year and share it by email, cloud drive or any app you choose.</p>
+            </div>
+            <div class="card">
+              <div class="mark" aria-hidden="true">6</div>
+              <h3>Works offline, stays private</h3>
+              <p>Your trips, receipts and photos are stored on your device. There is no sign-up and no MileSnap server to send them to.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="rates">
+        <div class="wrap">
+          <div class="band">
+            <h2>Built for the US, UK and Canada. Usable anywhere.</h2>
+            <p>MileSnap picks your region from your phone settings. You can switch region, or set your own rate and currency, at any time.</p>
+            <div class="scroll-x">
+              <table>
+                <thead>
+                  <tr><th scope="col">Region</th><th scope="col">Rate built in</th><th scope="col">Units</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>United States</td><td>IRS standard mileage rate: $0.76 per mile (from July 1, 2026)</td><td>USD, miles</td></tr>
+                  <tr><td>United Kingdom</td><td>HMRC mileage allowance: 55p per mile for the first 10,000 miles, then 25p (from 6 April 2026)</td><td>GBP, miles</td></tr>
+                  <tr><td>Canada</td><td>CRA rate: 73¢ per km for the first 5,000 km, then 67¢ (2026)</td><td>CAD, kilometres</td></tr>
+                  <tr><td>Everywhere else</td><td>Your own rate per mile or kilometre</td><td>USD, GBP, CAD, EUR, INR or AUD</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">Rates as checked on 24 December 2026. Earlier trips use the rate that applied on their date.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <h2>Free, with ads you choose to watch</h2>
+          <p class="lede">
+            Logging trips and receipts is always free. A small banner appears on the dashboard and history screens.
+            Exporting a report, or scanning more than five receipts in a day, asks you to watch one short ad first.
+            If no ad is available, the feature simply unlocks.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <p>MileSnap gives estimates only and is not tax advice. Check rates and eligibility with a qualified adviser.</p>
+        <p><a href="/privacy">Privacy policy</a></p>
+      </div>
+    </footer>
+
+    <!-- Reports scroll direction to the portfolio page that frames this site. Does nothing when opened directly. -->
+    <script>
+    (function () {
+      if (window.parent === window) return;
+      var last = new WeakMap();
+      last.set(document, window.scrollY);
+      window.addEventListener("scroll", function (event) {
+        var target = event.target;
+        if (!target) return;
+        var y = target === document ? window.scrollY : target.scrollTop;
+        if (typeof y !== "number") return;
+        var before = last.get(target);
+        if (before === undefined) { last.set(target, y); return; }
+        var moved = y - before;
+        if (Math.abs(moved) < 8) return;
+        last.set(target, y);
+        var dir = moved > 0 ? "down" : "up";
+        window.parent.postMessage({ type: "time-machine:scroll", dir: dir }, "*");
+      }, { capture: true, passive: true });
+    })();
+    </script>
+  </body>
+</html>

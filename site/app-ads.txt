@@ -1,0 +1,8 @@
+# MileSnap app-ads.txt
+#
+# No authorized sellers are listed yet: the app has not been published.
+# Before launch, replace this comment block with the single line AdMob shows at
+# AdMob > Apps > View all apps > app-ads.txt > "How to set up app-ads.txt".
+# It has this shape (the publisher ID is yours, the last value is Google's):
+#
+#   google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
