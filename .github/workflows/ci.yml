@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, lint, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  android-release:
+    name: Android release bundle
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: npm ci
+      # No secrets here on purpose: this build uses Google's sample AdMob IDs and the
+      # debug keystore. It proves the release configuration (R8, resource shrinking,
+      # native modules) compiles; store builds are made locally (see PUBLISH_GUIDE.md).
+      - run: npx expo prebuild --platform android --clean --no-install
+      - name: Build .aab
+        working-directory: android
+        run: ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milesnap-unsigned-test-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7

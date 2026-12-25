@@ -85,7 +85,7 @@ export default function SettingsScreen() {
   const deleteEverything = async () => {
     const ok = await confirm({
       title: 'Delete all trips and receipts?',
-      message: `This permanently removes ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} and every receipt photo from this device. There is no backup to restore from.`,
+      message: `This permanently removes ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} and every receipt photo from this device. This cannot be undone.`,
       confirmLabel: 'Delete everything',
       destructive: true,
     });
@@ -215,7 +215,7 @@ export default function SettingsScreen() {
         <ListRow
           icon="cellphone-lock"
           title="Your log stays on this device"
-          subtitle="No account, no upload, no cloud copy"
+          subtitle="No account and no MileSnap servers"
         />
         {privacyOptionsRequired ? (
           <>

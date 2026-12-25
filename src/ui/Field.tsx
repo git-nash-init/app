@@ -1,8 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import { Text } from './Text';
 import { radius, space, TOUCH, type, useColors } from './theme';
+
+// The box already shows focus with its border; this hides the browser's own ring in the web preview.
+const WEB_NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 export interface FieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
@@ -48,7 +51,7 @@ export function Field({ label, error, helper, prefix, suffix, right, onFocus, on
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, type.body, { color: colors.text }, multiline ? styles.inputMultiline : null]}
+          style={[styles.input, type.body, { color: colors.text }, multiline ? styles.inputMultiline : null, WEB_NO_OUTLINE]}
           {...rest}
         />
         {suffix ? (

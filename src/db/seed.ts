@@ -26,17 +26,18 @@ const TRIPS: [number, string, string, number, TripPurpose, string][] = [
   [61, 'Home office', 'Harbour Logistics', 41.9, 'business', 'Site survey'],
 ];
 
+// Merchant names are invented so screenshots never show a real brand.
 const RECEIPTS: [number, string, number, ReceiptCategory, string][] = [
-  [1, 'Shell', 5240, 'fuel', ''],
-  [2, 'Ace Hardware', 3789, 'tools', 'Crimping tool'],
+  [1, 'Corner Fuel Stop', 5240, 'fuel', ''],
+  [2, 'Northside Hardware', 3789, 'tools', 'Crimping tool'],
   [4, 'Blue Door Cafe', 1865, 'meals', 'Lunch with client'],
-  [6, 'Staples', 4412, 'supplies', 'Printer paper, toner'],
-  [9, 'Adobe', 5499, 'software', 'Monthly subscription'],
-  [13, 'Chevron', 4810, 'fuel', ''],
+  [6, 'Paper & Ink Supply', 4412, 'supplies', 'Printer paper, toner'],
+  [9, 'DesignSuite', 5499, 'software', 'Monthly subscription'],
+  [13, 'Harbour Fuel', 4810, 'fuel', ''],
   [20, 'Parking - City Centre', 1200, 'other', ''],
-  [27, 'GitHub', 2100, 'software', ''],
-  [38, 'Office Depot', 6730, 'supplies', 'Label maker'],
-  [52, 'Harbor Freight', 8999, 'tools', 'Cordless drill'],
+  [27, 'CodeHost', 2100, 'software', ''],
+  [38, 'Office Warehouse', 6730, 'supplies', 'Label maker'],
+  [52, 'Ironworks Tools', 8999, 'tools', 'Cordless drill'],
 ];
 
 /** Sample data for development and store screenshots. Never called in release builds. */
