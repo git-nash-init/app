@@ -35,7 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: androidPackage,
       versionCode: Number.isFinite(versionCode) ? versionCode : 1,
       adaptiveIcon: {
-        backgroundColor: '#0B5D4E',
+        backgroundColor: '#171721',
         foregroundImage: './assets/images/android-icon-foreground.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
@@ -59,7 +59,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#0B5D4E',
+          backgroundColor: '#171721',
           image: './assets/images/splash-icon.png',
           imageWidth: 120,
         },

@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E7C66"/><stop offset="1" stop-color="#0B5D4E"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(512 512) scale(1.5)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B2B47"/><stop offset="1" stop-color="#171721"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(512 512) scale(1.5)">
   <!-- receipt -->
-  <path d="M-150 -220 h300 a28 28 0 0 1 28 28 v400 l-44 -30 -44 30 -45 -30 -45 30 -45 -30 -44 30 -44 -30 -45 30 v-400 a28 28 0 0 1 28 -28 z" fill="#FFFFFF"/>
+  <path d="M-150 -220 h300 a28 28 0 0 1 28 28 v400 l-44 -30 -44 30 -45 -30 -45 30 -45 -30 -44 30 -44 -30 -45 30 v-400 a28 28 0 0 1 28 -28 z" fill="#EDEDF3"/>
   <!-- route: start dot, curved road, destination pin -->
-  <path d="M-88 96 C -88 10, 70 40, 70 -58" fill="none" stroke="#0B5D4E" stroke-width="26" stroke-linecap="round" stroke-dasharray="2 46"/>
-  <circle cx="-88" cy="104" r="26" fill="#0B5D4E"/>
-  <path d="M70 -150 a52 52 0 0 1 52 52 c0 38 -52 96 -52 96 s-52 -58 -52 -96 a52 52 0 0 1 52 -52 z" fill="#0B5D4E"/>
-  <circle cx="70" cy="-98" r="20" fill="#FFFFFF"/>
+  <path d="M-88 96 C -88 10, 70 40, 70 -58" fill="none" stroke="#5266EB" stroke-width="26" stroke-linecap="round" stroke-dasharray="2 46"/>
+  <circle cx="-88" cy="104" r="26" fill="#5266EB"/>
+  <path d="M70 -150 a52 52 0 0 1 52 52 c0 38 -52 96 -52 96 s-52 -58 -52 -96 a52 52 0 0 1 52 -52 z" fill="#5266EB"/>
+  <circle cx="70" cy="-98" r="20" fill="#EDEDF3"/>
 </g></svg>
