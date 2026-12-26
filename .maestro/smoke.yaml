@@ -36,13 +36,11 @@ appId: com.milesnap.app
 - takeScreenshot: 04-trip-keyboard
 - tapOn:
     id: trip-save
-- extendedWaitUntil:
-    visible: 'Trip saved.*'
-    timeout: 10000
+# The "saved" sign is only up for a moment, so check the saved entry itself.
 - takeScreenshot: 05-saved
 - extendedWaitUntil:
-    notVisible: 'Trip saved.*'
-    timeout: 10000
+    visible: '.*24.5 mi.*'
+    timeout: 15000
 - takeScreenshot: 06-dashboard
 
 # A trip measured by GPS
@@ -73,11 +71,8 @@ appId: com.milesnap.app
 - tapOn:
     id: trip-save
 - extendedWaitUntil:
-    visible: 'Trip saved.*'
-    timeout: 10000
-- extendedWaitUntil:
-    notVisible: 'Trip saved.*'
-    timeout: 10000
+    visible: '.*by GPS.*'
+    timeout: 15000
 
 # A receipt
 - tapOn:
@@ -106,12 +101,8 @@ appId: com.milesnap.app
 - tapOn:
     id: receipt-save
 - extendedWaitUntil:
-    visible: 'Receipt saved.*'
-    timeout: 10000
-- extendedWaitUntil:
-    notVisible: 'Receipt saved.*'
-    timeout: 10000
-- assertVisible: '.*Northside Hardware.*'
+    visible: '.*Northside Hardware.*'
+    timeout: 15000
 
 # History, then delete the typed trip
 - tapOn:

@@ -8,7 +8,7 @@ FLOWS="$PWD/.maestro"
 mkdir -p "$OUT"
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 
-adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb install -r "${APK:-android/app/build/outputs/apk/release/app-release.apk}"
 adb logcat -c
 status=0
 (cd "$OUT" && maestro test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || status=1
