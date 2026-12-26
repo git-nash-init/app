@@ -19,7 +19,7 @@ export interface FieldProps extends Omit<TextInputProps, 'style'> {
 }
 
 /** Text field with a persistent label above it, so the label never disappears while typing. */
-export function Field({ label, error, helper, prefix, suffix, right, large, onFocus, onBlur, multiline, ...rest }: FieldProps) {
+export function Field({ label, error, helper, prefix, suffix, right, large, onFocus, onBlur, onChangeText, maxLength, multiline, ...rest }: FieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.text : colors.inputEdge;
@@ -42,6 +42,8 @@ export function Field({ label, error, helper, prefix, suffix, right, large, onFo
         <TextInput
           accessibilityLabel={label}
           multiline={multiline}
+          // Limited here, not with the native maxLength: on Android that left typed text invisible.
+          onChangeText={(text) => onChangeText?.(maxLength === undefined ? text : text.slice(0, maxLength))}
           placeholderTextColor={colors.textFaint}
           selectionColor={colors.amber}
           onFocus={(event) => {

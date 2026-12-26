@@ -14,34 +14,34 @@ appId: com.milesnap.app
     timeout: 15000
 - tapOn:
     id: probe-a
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-b
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-c
-- inputText: '1234'
+- inputText: 'Home office'
 - tapOn:
     id: probe-d
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-e
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-f
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-g
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-h
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-i
-- inputText: 'Home'
+- inputText: 'Home office'
 - tapOn:
     id: probe-j
-- inputText: 'Home'
+- inputText: 'Home office'
 - takeScreenshot: 00a-probe-typed
 - hideKeyboard
 - takeScreenshot: 00b-probe-done

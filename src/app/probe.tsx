@@ -1,25 +1,32 @@
 // Temporary: finds out why typed text is invisible in some fields on Android. Removed once known.
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@/ui';
+import { Field, Text } from '@/ui';
 import { font } from '@/ui/theme';
 
 const FULL = { fontFamily: font.regular, fontSize: 16, color: '#000000', paddingVertical: 8, flex: 1, minWidth: 0 } as const;
 
 const VARIANTS: { id: string; note: string; props: TextInputProps; suffix?: boolean }[] = [
-  { id: 'a', note: 'as shipped', props: { style: [FULL, { lineHeight: undefined }] } },
-  { id: 'b', note: 'no lineHeight key', props: { style: FULL } },
-  { id: 'c', note: 'number pad', props: { style: FULL, keyboardType: 'decimal-pad' } },
-  { id: 'd', note: 'with suffix', props: { style: FULL }, suffix: true },
-  { id: 'e', note: 'system font', props: { style: { ...FULL, fontFamily: undefined } } },
-  { id: 'f', note: 'no padding', props: { style: { ...FULL, paddingVertical: 0 } } },
-  { id: 'g', note: 'fixed height', props: { style: { ...FULL, paddingVertical: 0, height: 48 } } },
-  { id: 'h', note: 'heavy 30', props: { style: { ...FULL, fontFamily: font.heavy, fontSize: 30, paddingVertical: 0 } } },
-  { id: 'i', note: 'no autocorrect', props: { style: FULL, autoCorrect: false } },
-  { id: 'j', note: 'no placeholder', props: { style: FULL, placeholder: undefined } },
+  { id: 'a', note: 'base + space', props: { style: FULL } },
+  { id: 'b', note: 'maxLength', props: { style: FULL, maxLength: 80 } },
+  { id: 'c', note: 'selectionColor', props: { style: FULL, selectionColor: '#F5A623' } },
+  { id: 'd', note: 'cap words', props: { style: FULL, autoCapitalize: 'words' } },
+  { id: 'e', note: 'a11y label', props: { style: FULL, accessibilityLabel: 'Label' } },
+  { id: 'f', note: 'hint colour', props: { style: FULL, placeholderTextColor: '#666661' } },
+  { id: 'g', note: 'multiline=undefined', props: { style: FULL, multiline: undefined } },
+  { id: 'h', note: 'all but maxLength', props: { style: FULL, selectionColor: '#F5A623', autoCapitalize: 'words', accessibilityLabel: 'x', placeholderTextColor: '#666661' } },
 ];
+
+function FieldProbe({ id }: { id: string }) {
+  const [value, setValue] = useState('');
+  return (
+    <View style={styles.cell}>
+      <Field label={`${id} real [${value}]`} value={value} onChangeText={setValue} placeholder="Hint" maxLength={80} testID={`probe-${id}`} />
+    </View>
+  );
+}
 
 function Probe({ id, note, props, suffix }: (typeof VARIANTS)[number]) {
   const [value, setValue] = useState('');
@@ -40,6 +47,10 @@ export default function ProbeScreen() {
       {VARIANTS.map((variant) => (
         <Probe key={variant.id} {...variant} />
       ))}
+      <FieldProbe id="i" />
+      <ScrollView style={styles.cell} keyboardShouldPersistTaps="handled">
+        <FieldProbe id="j" />
+      </ScrollView>
     </SafeAreaView>
   );
 }
