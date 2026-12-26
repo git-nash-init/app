@@ -182,7 +182,7 @@ export default function ReceiptsScreen() {
         />
         <View style={styles.actionRow}>
           <Button
-            label="From photos"
+            label="Gallery"
             icon="image-multiple"
             variant="dark"
             onPress={() => onImport().catch(() => undefined)}
