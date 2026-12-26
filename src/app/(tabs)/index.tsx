@@ -21,6 +21,7 @@ import {
   taxYearOf,
   todayIso,
   type PeriodKind,
+  otherCurrencyReceipts,
 } from '@/domain';
 import { CATEGORY_ICON, mergeEntries, ReceiptRow, TripRow } from '@/features/activity';
 import { openTripForm } from '@/features/entry';
@@ -153,7 +154,7 @@ export default function DashboardScreen() {
             ) : null}
             {summary.otherCurrencyReceiptCount > 0 ? (
               <Text variant="small" color="textMuted">
-                {summary.otherCurrencyReceiptCount} receipt(s) in another currency are not included in these totals.
+                {otherCurrencyReceipts(summary.otherCurrencyReceiptCount)} not included in these totals.
               </Text>
             ) : null}
           </Card>

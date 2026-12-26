@@ -1,7 +1,7 @@
 import { formatDate, inRange, lastDayOf, type DateRange } from './dates';
 import { computeTripDeductions } from './deduction';
 import { effectiveSchedule, REGIONS } from './regions';
-import { CATEGORY_LABEL, summarise, type PeriodSummary } from './summary';
+import { CATEGORY_LABEL, otherCurrencyReceipts, summarise, type PeriodSummary } from './summary';
 import { RECEIPT_CATEGORIES, type Receipt, type Settings, type Trip } from './types';
 import { formatDistance, formatMoney, formatRate, metresToUnit, unitLabel } from './units';
 
@@ -154,7 +154,7 @@ export function reportToHtml(report: ReportData): string {
 
   const otherCurrencyNote =
     summary.otherCurrencyReceiptCount > 0
-      ? `<p class="fine">${summary.otherCurrencyReceiptCount} receipt(s) in another currency are listed but not included in the totals.</p>`
+      ? `<p class="fine">${otherCurrencyReceipts(summary.otherCurrencyReceiptCount)} listed but not included in the totals.</p>`
       : '';
 
   return `<!DOCTYPE html>

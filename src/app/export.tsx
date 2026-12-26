@@ -14,6 +14,7 @@ import {
   reportPeriod,
   todayIso,
   type PeriodKind,
+  otherCurrencyReceipts,
 } from '@/domain';
 import { exportReport, type ExportFormat } from '@/services/exporter';
 import { useDataStore } from '@/store/dataStore';
@@ -167,7 +168,7 @@ export default function ExportScreen() {
       </Card>
       {summary.otherCurrencyReceiptCount > 0 ? (
         <Text variant="small" color="textMuted">
-          {summary.otherCurrencyReceiptCount} receipt(s) in another currency are listed but not totalled.
+          {otherCurrencyReceipts(summary.otherCurrencyReceiptCount)} listed but not totalled.
         </Text>
       ) : null}
       <Text variant="small" color="textMuted" testID="export-status">

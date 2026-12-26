@@ -103,3 +103,8 @@ export const CATEGORY_LABEL: Record<ReceiptCategory, string> = {
   software: 'Software',
   other: 'Other',
 };
+
+/** "1 receipt in another currency is" / "3 receipts in another currency are", to start a sentence. */
+export function otherCurrencyReceipts(count: number): string {
+  return count === 1 ? '1 receipt in another currency is' : `${count} receipts in another currency are`;
+}

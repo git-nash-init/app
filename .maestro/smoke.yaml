@@ -85,6 +85,9 @@ appId: com.milesnap.app
 - tapOn:
     id: trip-from
 - inputText: 'Home office'
+# The page scrolls when the keyboard opens; a tap during that lands on the wrong button.
+- waitForAnimationToEnd:
+    timeout: 4000
 - tapOn:
     id: purpose-business
 - takeScreenshot: 09b-left-by-tapping

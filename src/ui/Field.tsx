@@ -19,7 +19,7 @@ export interface FieldProps extends Omit<TextInputProps, 'style'> {
 }
 
 /** Text field with a persistent label above it, so the label never disappears while typing. */
-export function Field({ label, error, helper, prefix, suffix, right, large, onFocus, onBlur, onChangeText, maxLength, multiline, ...rest }: FieldProps) {
+export function Field({ label, error, helper, prefix, suffix, right, large, onFocus, onBlur, multiline, ...rest }: FieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.text : colors.inputEdge;
@@ -42,8 +42,6 @@ export function Field({ label, error, helper, prefix, suffix, right, large, onFo
         <TextInput
           accessibilityLabel={label}
           multiline={multiline}
-          // Limited here, not with the native maxLength: on Android that left typed text invisible.
-          onChangeText={(text) => onChangeText?.(maxLength === undefined ? text : text.slice(0, maxLength))}
           placeholderTextColor={colors.textFaint}
           selectionColor={colors.amber}
           onFocus={(event) => {
@@ -56,9 +54,8 @@ export function Field({ label, error, helper, prefix, suffix, right, large, onFo
           }}
           style={[
             styles.input,
-            large ? styles.inputLarge : type.body,
-            // lineHeight on a single-line Android input clips descenders, so it is left to the font.
-            { color: colors.text, lineHeight: undefined },
+            large ? styles.inputLarge : styles.inputBody,
+            { color: colors.text },
             multiline ? styles.inputMultiline : null,
             WEB_NO_OUTLINE,
           ]}
@@ -98,6 +95,9 @@ const styles = StyleSheet.create({
   large: { minHeight: 84, paddingHorizontal: space.md },
   multiline: { alignItems: 'flex-start', paddingVertical: space.xs },
   input: { flex: 1, paddingVertical: space.xs, minWidth: 0 },
+  // No lineHeight, and not type.body with it unset: React Native skips undefined style values when it
+  // creates a view, and a line height on an Android input hides the text as it is typed.
+  inputBody: { fontFamily: type.body.fontFamily, fontSize: type.body.fontSize },
   inputLarge: { fontFamily: font.heavy, fontSize: 48, letterSpacing: -1.2, paddingVertical: 0 },
   inputMultiline: { minHeight: 64, textAlignVertical: 'top' },
   affix: { flexShrink: 0 },

@@ -29,7 +29,6 @@ drive=$!
 trap 'kill $drive 2> /dev/null' EXIT
 
 status=0
-(cd "$OUT" && maestro test --debug-output "$OUT/debug-probe" "$FLOWS/probe.yaml") || true
 (cd "$OUT" && maestro test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || status=1
 
 if [ $status -eq 0 ]; then
