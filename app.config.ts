@@ -134,6 +134,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
       '@react-native-community/datetimepicker',
       './plugins/withReleaseSigning',
+      './plugins/withReleaseShrinking',
     ],
     experiments: {
       typedRoutes: true,

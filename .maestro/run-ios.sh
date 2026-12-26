@@ -20,5 +20,8 @@ xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl install "$DEVICE" ios/build-sim/Build/Products/Release-iphonesimulator/MileSnap.app
 (cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || {
   xcrun simctl io "$DEVICE" screenshot "$OUT/last-screen.png" || true
+  bash "$FLOWS/contact-sheet.sh" "$OUT"
+  find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
   exit 1
 }
+bash "$FLOWS/contact-sheet.sh" "$OUT"

@@ -31,4 +31,5 @@ if grep -q "$APP" "$OUT/crash.txt"; then
   cat "$OUT/crash.txt"
   status=1
 fi
+bash "$FLOWS/contact-sheet.sh" "$OUT"
 exit $status
