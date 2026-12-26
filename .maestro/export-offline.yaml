@@ -2,6 +2,13 @@
 appId: com.milesnap.app
 ---
 - setAirplaneMode: enabled
+# A fresh start drops the ad that was loaded while still online.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 30000
 - tapOn:
     id: tab-dashboard
 - scrollUntilVisible:

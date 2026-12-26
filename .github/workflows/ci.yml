@@ -5,7 +5,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # One run per commit. Only the newest commit publishes (see publish-test-build).
+  group: ci-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -230,19 +231,28 @@ jobs:
     needs: [android-release, android-emulator, ios]
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
+    concurrency: publish-test-build
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - name: Check this is still the newest commit
+        id: head
+        run: |
+          newest=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)
+          [ "$newest" = "$GITHUB_SHA" ] && echo "newest=true" >> "$GITHUB_OUTPUT" || echo "Superseded by $newest; not publishing."
       - uses: actions/download-artifact@v4
+        if: steps.head.outputs.newest == 'true'
         with:
           name: milesnap-test-apk
       - uses: actions/download-artifact@v4
+        if: steps.head.outputs.newest == 'true'
         with:
           name: milesnap-test-ipa
       - name: Replace the test-build pre-release
+        if: steps.head.outputs.newest == 'true'
         run: |
           gh release delete test-build --cleanup-tag --yes || true
           {

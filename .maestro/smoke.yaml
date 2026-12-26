@@ -81,6 +81,13 @@ appId: com.milesnap.app
     timeout: 10000
 - takeScreenshot: 09-gps-trip
 - assertVisible: 'Measured by GPS.*'
+# Text must stay visible when a field is left by tapping elsewhere.
+- tapOn:
+    id: trip-from
+- inputText: 'Home office'
+- tapOn:
+    id: purpose-business
+- takeScreenshot: 09b-left-by-tapping
 - tapOn:
     id: trip-save
 - extendedWaitUntil:
@@ -103,7 +110,9 @@ appId: com.milesnap.app
 - tapOn:
     id: receipt-merchant
 - inputText: 'Northside Hardware'
+- takeScreenshot: 10b-typing
 - pressKey: Enter
+- takeScreenshot: 10c-left-with-enter
 - scrollUntilVisible:
     element:
       id: category-tools
