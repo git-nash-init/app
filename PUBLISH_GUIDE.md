@@ -424,6 +424,11 @@ Internal testing is available within minutes and needs no review.
 Run this on the internal-testing build, with your phone registered as an AdMob test
 device (2.4). These are the parts that could not be verified without a physical device.
 
+You can make a first pass before you have a Play Console account, on the test build that CI
+publishes (link in `README.md`, "Test build"). It only ever shows Google's test ads, so the
+ad items are safe to tap there. Uninstall it before installing the internal-testing build:
+the two are signed with different keys and Android will not install one over the other.
+
 - [ ] First launch opens the setup pages. The region preselected on "Where do you work?" matches the phone's settings. Finish setup, close and reopen the app: it opens on the Dashboard.
 - [ ] Fresh install again, tap **Skip**: the Dashboard uses the phone's region, currency and units.
 - [ ] No consent form or ad appears during setup.

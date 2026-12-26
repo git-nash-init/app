@@ -51,14 +51,55 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
       - run: npm ci
       # No secrets here on purpose: this build uses Google's sample AdMob IDs and the
-      # debug keystore. It proves the release configuration (R8, resource shrinking,
-      # native modules) compiles; store builds are made locally (see PUBLISH_GUIDE.md).
+      # template's test signing key. It proves the release configuration (R8, resource
+      # shrinking, native modules) compiles; store builds are made locally (see
+      # PUBLISH_GUIDE.md).
       - run: npx expo prebuild --platform android --clean --no-install
-      - name: Build .aab
+      - name: Build .aab and .apk
         working-directory: android
-        run: ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+        run: ./gradlew bundleRelease assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --console=plain
+      - run: cp android/app/build/outputs/apk/release/app-release.apk milesnap-test.apk
       - uses: actions/upload-artifact@v4
         with:
           name: milesnap-unsigned-test-bundle
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milesnap-test-apk
+          path: milesnap-test.apk
+          retention-days: 7
+
+  # Replaces the rolling "test-build" pre-release, so the newest installable build is
+  # always at the same address:
+  # https://github.com/<owner>/<repo>/releases/download/test-build/milesnap-test.apk
+  publish-test-apk:
+    name: Publish test APK
+    needs: android-release
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: milesnap-test-apk
+      - name: Replace the test-build pre-release
+        run: |
+          gh release delete test-build --cleanup-tag --yes || true
+          {
+            echo "Installable build for testing on a phone. **Not the Google Play version.**"
+            echo
+            echo "- Built from commit ${GITHUB_SHA} on $(date -u +%Y-%m-%d) (UTC)."
+            echo "- Shows Google's test ads only."
+            echo "- Signed with a test key. Uninstall it before installing MileSnap from Google Play."
+            echo "- Starts empty, with the setup pages."
+          } > notes.md
+          gh release create test-build milesnap-test.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "MileSnap test build" \
+            --notes-file notes.md

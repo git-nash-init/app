@@ -22,6 +22,18 @@ contractors. Android app built with Expo (React Native) and TypeScript.
 
 Everything is stored in SQLite on the device. There is no backend and no account.
 
+## Test build
+
+Every push to the default branch builds an installable APK and publishes it here:
+
+https://github.com/git-nash-init/app/releases/download/test-build/milesnap-test.apk
+
+It is a release build that shows Google's test ads, starts empty and is signed with a test
+key, so it is for testing only. To install: open the link on an Android phone, download the
+file, open it, allow installs from your browser when Android asks, then tap **Install**. If
+Play Protect warns about an unknown developer, choose **Install anyway**. Uninstall it
+before installing MileSnap from Google Play, because the two are signed with different keys.
+
 ## Run it
 
 Requirements: Node 22, JDK 17 and the Android SDK. The build asks for platform 37,
