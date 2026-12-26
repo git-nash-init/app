@@ -1,0 +1,47 @@
+# Temporary: see src/app/probe.tsx.
+appId: com.milesnap.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 60000
+- openLink: milesnap://probe
+- extendedWaitUntil:
+    visible:
+      id: probe-a
+    timeout: 15000
+- tapOn:
+    id: probe-a
+- inputText: 'Home'
+- tapOn:
+    id: probe-b
+- inputText: 'Home'
+- tapOn:
+    id: probe-c
+- inputText: '1234'
+- tapOn:
+    id: probe-d
+- inputText: 'Home'
+- tapOn:
+    id: probe-e
+- inputText: 'Home'
+- tapOn:
+    id: probe-f
+- inputText: 'Home'
+- tapOn:
+    id: probe-g
+- inputText: 'Home'
+- tapOn:
+    id: probe-h
+- inputText: 'Home'
+- tapOn:
+    id: probe-i
+- inputText: 'Home'
+- tapOn:
+    id: probe-j
+- inputText: 'Home'
+- takeScreenshot: 00a-probe-typed
+- hideKeyboard
+- takeScreenshot: 00b-probe-done
