@@ -53,12 +53,25 @@ appId: com.milesnap.app
     visible:
       id: tracker-stop
     timeout: 20000
-- travel:
-    points:
-      - 40.0000,-75.0000
-      - 40.0060,-75.0000
-      - 40.0060,-74.9930
-    speed: 22
+# iPhone: Maestro drives. Android: run-android.sh is already driving, so just wait.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - travel:
+          points:
+            - 40.0000,-75.0000
+            - 40.0060,-75.0000
+            - 40.0060,-74.9930
+          speed: 22
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'waiting while the trip runs'
+          timeout: 30000
+          optional: true
 - takeScreenshot: 08-tracker
 - tapOn:
     id: tracker-stop

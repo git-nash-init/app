@@ -15,6 +15,19 @@ adb shell settings put global hide_error_dialogs 1
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 sleep 20
 adb logcat -c
+
+# A steady drive north at about 20 m/s, one GPS reading a second, for as long as the test runs.
+(
+  lat=40000000
+  while true; do
+    adb emu geo fix -75.0 "$(printf '%d.%06d' $((lat / 1000000)) $((lat % 1000000)))" > /dev/null 2>&1
+    lat=$((lat + 180))
+    sleep 1
+  done
+) &
+drive=$!
+trap 'kill $drive 2> /dev/null' EXIT
+
 status=0
 (cd "$OUT" && maestro test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || status=1
 
