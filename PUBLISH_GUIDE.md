@@ -1,7 +1,8 @@
 # MileSnap: publishing and Tier-1 growth guide
 
 How to take this repository to a live Google Play listing with real ads, released in
-every country and tuned for the United States, United Kingdom and Canada.
+every country and tuned for the United States, United Kingdom and Canada. Section 6 covers
+iPhone and the App Store.
 
 Console menus are named as they were in December 2026. Google renames them from time to
 time; the page titles in bold are the stable part.
@@ -13,9 +14,9 @@ Four things are decided by you, not by the code. Do them first.
 | # | Decision | Where it goes | Why it cannot wait |
 |---|---|---|---|
 | 1 | **Android package name** (for example `com.yourcompany.milesnap`) | `APP_ANDROID_PACKAGE` in `.env` | Permanent after the first upload to Play. The repository default `com.milesnap.app` is only a placeholder. |
-| 2 | **Contact email** | The highlighted placeholder in `site/privacy.html`, `SUPPORT_EMAIL` in `.env`, and the Play listing | Play rejects a privacy policy with no contact, and shows the listing email publicly. |
+| 2 | **Contact email** | The highlighted placeholder in `site-src/src/privacy.html` (then rebuild the site, see `README.md`), `SUPPORT_EMAIL` in `.env`, and the Play listing | Play rejects a privacy policy with no contact, and shows the listing email publicly. |
 | 3 | **Upload keystore** (section 4.1) | A file outside the repository, plus four Gradle properties | Losing it means asking Google for an upload-key reset. |
-| 4 | **One pass on a real Android phone** (section 4.4) | — | Ads, the consent form, the camera, receipt reading and GPS cannot be exercised in CI or a browser. |
+| 4 | **One pass on a real Android phone** (section 4.4) | — | CI drives the app on an emulator, but real ads, the consent form, the camera, receipt reading and real GPS need a phone. |
 
 Accounts you need: a Google Play Developer account (one-time US$25, identity verification
 required) and an AdMob account using the same Google identity.
@@ -161,12 +162,12 @@ Graphics:
 | Asset | Requirement | Source |
 |---|---|---|
 | App icon | 512 × 512 PNG | Export from `assets/brand/icon.svg` (a placeholder mark; replace it if you have a real logo) |
-| Feature graphic | 1024 × 500 PNG or JPG | Make one: night background `#171721`, a soft indigo `#5266EB` glow, the icon, and the line "Mileage and receipts, logged in seconds." in Inter. Colours and type are in `DESIGN.md`. |
+| Feature graphic | 1024 × 500 PNG or JPG | Make one from `assets/illustrations/road.svg` on `#FFED00`, with the icon and the line "Every mile is money." in Overpass Black. Colours and type are in `DESIGN.md`. |
 | Phone screenshots | 2 to 8, 9:16, at least 1080 px wide for promotion eligibility | Take on a phone running a debug build, which starts with sample data (invented merchant names) |
 
-Recommended screenshot order: Dashboard, the "Where did you go?" trip page with the
-deduction card, Receipts, the export summary page, History. The app follows the phone's
-light or dark theme; capture one theme for the whole set (dark shows the glass best).
+Recommended screenshot order: Dashboard, Log a trip with the deduction sign, Receipts, Tax
+report, History. The app follows the phone's light or dark theme; capture one theme for the
+whole set.
 Switch region in Settings before capturing each market's set (section 3.3).
 
 ---
@@ -429,19 +430,19 @@ publishes (link in `README.md`, "Test build"). It only ever shows Google's test 
 ad items are safe to tap there. Uninstall it before installing the internal-testing build:
 the two are signed with different keys and Android will not install one over the other.
 
-- [ ] First launch opens the setup pages. The region preselected on "Where do you work?" matches the phone's settings. Finish setup, close and reopen the app: it opens on the Dashboard.
+- [ ] First launch opens setup. The region preselected on the second page matches the phone's settings. Finish setup, close and reopen the app: it opens on the Dashboard.
 - [ ] Fresh install again, tap **Skip**: the Dashboard uses the phone's region, currency and units.
 - [ ] No consent form or ad appears during setup.
-- [ ] Glass: on Android 12 or later the tab bar and the header of each step page blur the content scrolling under them, and scrolling stays smooth. On older phones they are a solid tint instead.
+- [ ] Scroll Dashboard, Receipts and History with a few dozen entries: it stays smooth.
 - [ ] Switch the phone between light and dark theme: every page follows and stays readable.
 - [ ] Set the phone region to a EU country or the UK: the consent form appears before any ad.
 - [ ] Banner shows at the bottom of Dashboard and History, and nowhere else.
-- [ ] Log Mileage › Track with GPS: allow location, drive or walk; distance increases; **Stop and continue** opens the trip pages with the distance filled in.
-- [ ] Log Mileage › Enter a trip: the three pages save a trip, and the Android back button steps back one page at a time.
-- [ ] Receipts: scan a real receipt; merchant, date and total are filled in on "Check the details"; the photo is attached after saving.
+- [ ] Log Mileage › GPS trip timer: allow location, drive or walk; distance increases; stopping opens the trip screen with the distance filled in.
+- [ ] Log Mileage › Enter a trip: type a distance, the deduction sign updates, **Save trip** stays reachable above the keyboard.
+- [ ] Receipts: scan a real receipt; merchant, date and total are filled in on the receipt screen; the photo is attached after saving.
 - [ ] Import several photos at once; they arrive flagged "Review".
 - [ ] After five scans, the sixth offers a rewarded ad; watching it adds ten scans.
-- [ ] Export: choose a period, continue to "Choose a format"; PDF and CSV both open the share sheet after a rewarded ad; the PDF reads correctly.
+- [ ] Export: choose a period; PDF and CSV both open the share sheet after a rewarded ad; the PDF reads correctly.
 - [ ] Saving four entries in one session shows at most one interstitial, never on launch.
 - [ ] Turn on airplane mode: logging, scanning and export all still work.
 - [ ] Settings › Delete all trips and receipts empties the app.
@@ -479,12 +480,64 @@ ads (and then do not tap them).
 
 | When | Do |
 |---|---|
-| A tax authority publishes a new rate | Append a dated period in `src/domain/regions.ts`, update `RATES_REVIEWED_ON`, update the table on `site/index.html`, release. |
+| A tax authority publishes a new rate | Append a dated period in `src/domain/regions.ts`, update `RATES_REVIEWED_ON`, rebuild the website (it reads the same table), release. |
 | Each Play target-API deadline (yearly, usually 31 August) | Upgrade the Expo SDK (`npx expo install expo@latest --fix`), rebuild, test, release. |
 | You add any feature that sends user data off the device | Update the privacy policy and the Data safety form **before** releasing it. |
 
-Rates in this version were checked on 24 December 2026. At that date the IRS had not
-published a 2027 standard mileage rate, so US trips dated in 2027 use $0.76 per mile
-until a new period is added. The UK table already includes the announced change to 35p
-after 10,000 miles from 6 April 2027; confirm it took effect as announced before relying
-on it.
+Rates in this version were checked on 26 December 2026. At that date the IRS had not
+published a 2027 standard mileage rate, so US trips dated in 2027 use $0.76 per mile until a
+new period is added. Canada's 2027 rates (77¢, then 71¢ after 5,000 km) were
+[announced on 22 December 2026](https://www.canada.ca/en/department-finance/news/2026/12/government-announces-the-2027-automobile-deduction-limits-and-expense-benefit-rates-for-businesses.html)
+and are included. The UK table already includes the announced change to 35p after 10,000
+miles from 6 April 2027; confirm it took effect before relying on it.
+
+---
+
+## 6. iPhone and the App Store
+
+The same code builds for iOS. Apple controls how it reaches a phone, so there are two routes.
+
+### 6.1 Try it on your own iPhone, free
+
+Works from a Windows or Mac computer with a normal Apple ID. The app stops opening after 7
+days and has to be installed again.
+
+1. Download `milesnap-test.ipa` from https://github.com/git-nash-init/app/releases/tag/test-build
+2. Install [Sideloadly](https://sideloadly.io) on the computer and connect the iPhone by cable.
+3. Drag the `.ipa` into Sideloadly, enter an Apple ID and press **Start**. It signs the app
+   with that Apple ID. This is a third-party tool; consider a separate Apple ID for it.
+4. On the iPhone: **Settings › General › VPN & Device Management**, trust the Apple ID, then
+   turn on **Settings › Privacy & Security › Developer Mode** and restart.
+
+### 6.2 TestFlight and the App Store
+
+Needs an [Apple Developer Program](https://developer.apple.com/programs/) membership (99 USD
+a year) and either a Mac with Xcode or Expo's cloud build service.
+
+1. Set `APP_IOS_BUNDLE_ID` in `.env`. Permanent after the first upload.
+2. In AdMob, add a **separate iOS app** with its own three ad units and set the
+   `ADMOB_IOS_…` values.
+3. In App Store Connect: **Apps › + › New App**, choose the bundle ID.
+4. Build, sign and upload from Windows, Linux or Mac:
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+```
+
+```bash
+npx eas-cli@latest submit --platform ios
+```
+
+   The first run asks you to sign in to Expo and Apple and offers to create the
+   certificates and an `eas.json`. It also prints a project ID to paste into
+   `app.config.ts` under `extra.eas.projectId`. Values from `.env` are not uploaded: add them to the
+   build with `npx eas-cli@latest env:create`.
+5. Test with **TestFlight**, then fill in the App Store listing. For **App Privacy**, declare
+   what AdMob collects, using
+   [Google's list for iOS](https://developers.google.com/admob/ios/privacy/data-disclosure);
+   trips, receipts and photos stay on the phone and are not declared.
+6. Submit for review.
+
+The app does not ask for Apple's tracking permission, so ads on iPhone run without the
+advertising identifier. That keeps the App Privacy answers simpler and usually earns less per
+ad than asking would.
