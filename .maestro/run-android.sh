@@ -9,6 +9,11 @@ mkdir -p "$OUT"
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 
 adb install -r "${APK:-android/app/build/outputs/apk/release/app-release.apk}"
+# The emulator's own home screen can freeze while it boots, and its dialog then covers the
+# app. Freezes of MileSnap itself are still caught from the log at the end.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+sleep 20
 adb logcat -c
 status=0
 (cd "$OUT" && maestro test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || status=1
@@ -26,6 +31,10 @@ fi
 adb logcat -d -b crash > "$OUT/crash.txt"
 adb logcat -d | grep -E "ReactNativeJS|FATAL|AndroidRuntime" > "$OUT/app-log.txt" || true
 adb exec-out screencap -p > "$OUT/last-screen.png"
+if adb logcat -d | grep -E "ANR in $APP"; then
+  echo "The app froze (see above)."
+  status=1
+fi
 if grep -q "$APP" "$OUT/crash.txt"; then
   echo "The app crashed:"
   cat "$OUT/crash.txt"
