@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+
+import {
+  amountText,
+  CATEGORY_LABEL,
+  checkAmount,
+  checkMerchant,
+  CURRENCIES,
+  currencySymbol,
+  RECEIPT_CATEGORIES,
+  todayIso,
+  type Receipt,
+  type ReceiptInput,
+} from '@/domain';
+import { CATEGORY_ICON } from '@/features/activity';
+import { leaveAfterConfirm } from '@/features/navigation';
+import type { ReceiptScan } from '@/store/handoffStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { Card, Chip, DateField, Field, FlowScreen, ScalePressable, Text, haptic, radius, space, useColors } from '@/ui';
+
+/** The receipt photo. Tap to enlarge it for checking against the fields. */
+function ReceiptPhoto({ uri }: { uri: string }) {
+  const colors = useColors();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <ScalePressable
+      onPress={() => setExpanded((value) => !value)}
+      pressedScale={0.99}
+      accessibilityRole="imagebutton"
+      accessibilityLabel="Receipt photo"
+      accessibilityHint={expanded ? 'Shrinks the photo' : 'Enlarges the photo'}
+      style={[styles.photo, { backgroundColor: colors.ink, height: expanded ? 520 : 168 }]}>
+      <Image source={{ uri }} style={styles.fill} resizeMode="contain" accessibilityIgnoresInvertColors />
+    </ScalePressable>
+  );
+}
+
+export interface ReceiptFormProps {
+  /** The receipt being edited, or null for a new one. */
+  receipt: Receipt | null;
+  scan?: ReceiptScan | null;
+  onSave: (input: ReceiptInput) => Promise<void>;
+  onDelete?: () => void;
+}
+
+/** Everything about one receipt on one screen; a scan arrives with the fields already filled in. */
+export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptFormProps) {
+  const homeCurrency = useSettingsStore((state) => state.settings.currency);
+  const [initial] = useState(() => ({
+    merchant: receipt?.merchant ?? scan?.parsed?.merchant ?? '',
+    amount: amountText(receipt?.amountMinor ?? scan?.parsed?.totalMinor),
+    date: receipt?.date ?? scan?.parsed?.date ?? todayIso(),
+    currency: receipt?.currency ?? homeCurrency,
+    category: receipt?.category ?? scan?.parsed?.category ?? ('other' as const),
+    notes: receipt?.notes ?? '',
+  }));
+  const [values, setValues] = useState(initial);
+  const [showCurrency, setShowCurrency] = useState(initial.currency !== homeCurrency);
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const patch = (next: Partial<typeof initial>) => setValues((current) => ({ ...current, ...next }));
+
+  const { minor, error: amountError } = checkAmount(values.amount);
+  const merchantError = checkMerchant(values.merchant);
+  const imageUri = receipt?.imageUri ?? scan?.imageUri ?? null;
+  const review = receipt?.needsReview ?? false;
+  const dirty = scan !== null || Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
+
+  const notice = review
+    ? 'Imported in a batch. Check the merchant, date and total against the photo, then save.'
+    : scan?.scanned
+      ? scan.parsed && (scan.parsed.merchant || scan.parsed.totalMinor || scan.parsed.date)
+        ? 'Filled in from your photo. Check each value against the receipt.'
+        : 'The scanner could not read this receipt. Enter the details from the photo.'
+      : null;
+
+  const save = async () => {
+    setSubmitted(true);
+    if (amountError || merchantError) {
+      haptic('warning');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({
+        date: values.date,
+        merchant: values.merchant.trim(),
+        amountMinor: minor,
+        currency: values.currency,
+        category: values.category,
+        notes: values.notes.trim(),
+        imageUri,
+        ocrText: receipt?.ocrText ?? scan?.ocrText ?? null,
+        needsReview: false,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FlowScreen
+      title={review ? 'Check receipt' : receipt ? 'Edit receipt' : 'Add a receipt'}
+      backIcon="close"
+      onBack={() =>
+        leaveAfterConfirm(
+          dirty,
+          receipt ? 'Discard your changes?' : 'Discard this receipt?',
+          scan ? 'The photo and what you have entered will not be saved.' : 'What you have entered will not be saved.'
+        )
+      }
+      primary={{
+        label: review ? 'Confirm and save' : receipt ? 'Save changes' : 'Save receipt',
+        icon: 'check-bold',
+        onPress: () => save().catch(() => undefined),
+        loading: saving,
+        testID: 'receipt-save',
+      }}
+      secondary={
+        onDelete ? { label: 'Delete receipt', icon: 'trash-can-outline', variant: 'danger', onPress: onDelete, testID: 'receipt-delete' } : undefined
+      }>
+      {imageUri ? <ReceiptPhoto uri={imageUri} /> : null}
+      {notice ? (
+        <Card tone="warning">
+          <Text variant="bodyStrong" color="onPrimary" testID="receipt-notice">
+            {notice}
+          </Text>
+        </Card>
+      ) : null}
+
+      <Field
+        large
+        label="Total"
+        value={values.amount}
+        onChangeText={(amount) => patch({ amount })}
+        keyboardType="decimal-pad"
+        placeholder="0.00"
+        prefix={currencySymbol(values.currency)}
+        autoFocus={!receipt && !scan}
+        error={submitted ? amountError : null}
+        testID="receipt-amount"
+      />
+      <Field
+        label="Paid to"
+        value={values.merchant}
+        onChangeText={(merchant) => patch({ merchant })}
+        placeholder="Shop or supplier"
+        maxLength={80}
+        autoCapitalize="words"
+        error={submitted ? merchantError : null}
+        testID="receipt-merchant"
+      />
+
+      <View style={styles.group}>
+        <Text variant="smallStrong">Category</Text>
+        <View style={styles.wrap} accessibilityRole="radiogroup">
+          {RECEIPT_CATEGORIES.map((option) => (
+            <Chip
+              key={option}
+              label={CATEGORY_LABEL[option]}
+              icon={CATEGORY_ICON[option]}
+              selected={values.category === option}
+              onPress={() => patch({ category: option })}
+              testID={`category-${option}`}
+            />
+          ))}
+        </View>
+        {values.category === 'fuel' ? (
+          <Text variant="small" color="textMuted">
+            Fuel is tracked but left out of your savings estimate, because the mileage rate already covers it.
+          </Text>
+        ) : null}
+      </View>
+
+      <DateField label="Date" value={values.date} onChange={(date) => patch({ date })} />
+
+      <View style={styles.group}>
+        {showCurrency ? (
+          <>
+            <Text variant="smallStrong">Currency</Text>
+            <View style={styles.wrap}>
+              {CURRENCIES.map((option) => (
+                <Chip key={option} label={option} selected={values.currency === option} onPress={() => patch({ currency: option })} />
+              ))}
+            </View>
+            {values.currency !== homeCurrency ? (
+              <Text variant="small" color="textMuted">
+                Receipts not in {homeCurrency} stay in your log but are left out of totals and reports.
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Chip label={`Paid in ${values.currency}. Change currency`} onPress={() => setShowCurrency(true)} testID="receipt-currency" />
+        )}
+      </View>
+      <Field
+        label="Notes (optional)"
+        value={values.notes}
+        onChangeText={(notes) => patch({ notes })}
+        placeholder="What it was for"
+        maxLength={200}
+        multiline
+        testID="receipt-notes"
+      />
+    </FlowScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  photo: { borderRadius: radius.cut, overflow: 'hidden' },
+  fill: { width: '100%', height: '100%' },
+  group: { gap: space.xs, alignItems: 'flex-start' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+});

@@ -1,27 +1,33 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Glass, type GlassTone } from './Glass';
 import { ScalePressable } from './Pressable';
 import { Text } from './Text';
-import { BUTTON_HEIGHT, space, TOUCH, useColors } from './theme';
+import { BUTTON_HEIGHT, radius, space, TOUCH, useColors, type Colors } from './theme';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 /**
- * filled: the one indigo action on a page. tonal and outlined: quieter glass.
- * text: the quietest, for "Skip" and "Not now". danger: delete actions.
+ * filled: road-paint yellow, the one main action on a screen. dark: asphalt, the second
+ * strongest. outlined: a quiet alternative. text: the quietest. danger: delete.
  */
-export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'danger';
+export type ButtonVariant = 'filled' | 'dark' | 'outlined' | 'text' | 'danger';
 
-const TONE: Record<ButtonVariant, GlassTone> = {
-  filled: 'primary',
-  tonal: 'glass',
-  outlined: 'ghost',
-  text: 'ghost',
-  danger: 'danger',
-};
+function look(variant: ButtonVariant, colors: Colors): { bg: string; edge: string; fg: string } {
+  switch (variant) {
+    case 'filled':
+      return { bg: colors.primary, edge: colors.primary, fg: colors.onPrimary };
+    case 'dark':
+      return { bg: colors.ink, edge: colors.ink, fg: colors.onInk };
+    case 'outlined':
+      return { bg: 'transparent', edge: colors.outline, fg: colors.text };
+    case 'text':
+      return { bg: 'transparent', edge: 'transparent', fg: colors.text };
+    case 'danger':
+      return { bg: 'transparent', edge: colors.danger, fg: colors.danger };
+  }
+}
 
 export interface ButtonProps {
   label: string;
@@ -35,6 +41,8 @@ export interface ButtonProps {
   /** Stretch to the container width (default) or hug the label. */
   block?: boolean;
   compact?: boolean;
+  /** Label and icon colour, for a text button on a painted background. */
+  color?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   accessibilityHint?: string;
@@ -44,6 +52,7 @@ export function Button({
   label,
   onPress,
   variant = 'filled',
+  color,
   icon,
   trailingIcon,
   loading = false,
@@ -55,32 +64,30 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const colors = useColors();
-  const fg =
-    variant === 'filled' ? colors.onPrimary : variant === 'danger' ? colors.danger : variant === 'text' ? colors.accent : colors.text;
+  const { bg, edge, fg: defaultFg } = look(variant, colors);
+  const fg = color ?? defaultFg;
 
   return (
     <ScalePressable
       onPress={onPress}
       disabled={disabled || loading}
+      hitSlop={compact ? { top: 6, bottom: 6 } : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       testID={testID}
-      style={[{ alignSelf: block ? 'stretch' : 'flex-start' }, style]}>
-      <Glass tone={TONE[variant]} style={[styles.base, compact ? styles.compact : null]}>
-        <View style={styles.content}>
-          {loading ? (
-            <ActivityIndicator size="small" color={fg} />
-          ) : icon ? (
-            <MaterialCommunityIcons name={icon} size={20} color={fg} />
-          ) : null}
-          <Text variant={compact ? 'smallStrong' : 'bodyStrong'} style={{ color: fg }} numberOfLines={1}>
-            {label}
-          </Text>
-          {trailingIcon && !loading ? <MaterialCommunityIcons name={trailingIcon} size={20} color={fg} /> : null}
-        </View>
-      </Glass>
+      containerStyle={[{ alignSelf: block ? 'stretch' : 'flex-start' }, style]}
+      style={[styles.base, compact ? styles.compact : null, { backgroundColor: bg, borderColor: edge }]}>
+      {loading ? (
+        <ActivityIndicator size="small" color={fg} />
+      ) : icon ? (
+        <MaterialCommunityIcons name={icon} size={compact ? 18 : 22} color={fg} />
+      ) : null}
+      <Text variant={compact ? 'smallStrong' : 'bodyStrong'} style={[styles.label, { color: fg }]} numberOfLines={1}>
+        {label}
+      </Text>
+      {trailingIcon && !loading ? <MaterialCommunityIcons name={trailingIcon} size={compact ? 18 : 22} color={fg} /> : null}
     </ScalePressable>
   );
 }
@@ -89,15 +96,15 @@ export interface IconButtonProps {
   icon: IconName;
   onPress: () => void;
   label: string;
-  color?: string;
+  /** plain: no box. dark: on an asphalt square, readable over artwork. */
+  tone?: 'plain' | 'dark' | 'surface';
   disabled?: boolean;
   testID?: string;
-  tone?: GlassTone;
 }
 
-/** Round glass button. The 44dp disc sits in a 48dp touch target. */
-export function IconButton({ icon, onPress, label, color, disabled, testID, tone = 'ghost' }: IconButtonProps) {
+export function IconButton({ icon, onPress, label, disabled, testID, tone = 'plain' }: IconButtonProps) {
   const colors = useColors();
+  const bg = tone === 'dark' ? colors.ink : tone === 'surface' ? colors.surfaceStrong : 'transparent';
   return (
     <ScalePressable
       onPress={onPress}
@@ -105,21 +112,26 @@ export function IconButton({ icon, onPress, label, color, disabled, testID, tone
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled) }}
-      hitSlop={4}
-      pressedScale={0.9}
+      pressedScale={0.88}
       testID={testID}
-      style={styles.iconHit}>
-      <Glass tone={tone} style={styles.iconDisc}>
-        <MaterialCommunityIcons name={icon} size={22} color={color ?? (tone === 'bar' ? colors.onBar : colors.text)} />
-      </Glass>
+      style={[styles.icon, { backgroundColor: bg }]}>
+      <MaterialCommunityIcons name={icon} size={24} color={tone === 'dark' ? colors.onInk : colors.text} />
     </ScalePressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: BUTTON_HEIGHT, paddingHorizontal: space.xl, justifyContent: 'center' },
-  compact: { minHeight: 40, paddingHorizontal: space.md },
-  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
-  iconHit: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  iconDisc: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  base: {
+    minHeight: BUTTON_HEIGHT,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.cut,
+    borderWidth: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+  },
+  compact: { minHeight: 38, paddingHorizontal: space.sm },
+  label: { flexShrink: 1 },
+  icon: { width: TOUCH, height: TOUCH, borderRadius: radius.cut, alignItems: 'center', justifyContent: 'center' },
 });

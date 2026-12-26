@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-DTE7HHF4.js";matchMedia("(prefers-reduced-motion: reduce)").matches||(e.from(".art svg",{scale:1.12,yPercent:4,transformOrigin:"50% 100%",duration:1.3,ease:"power3.out"}),e.from("h1",{y:40,opacity:0,duration:.7,ease:"power3.out",delay:.15}));

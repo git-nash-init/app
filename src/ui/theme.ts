@@ -1,145 +1,136 @@
 import { useColorScheme } from 'react-native';
 
 /**
- * Design tokens. The source of truth is DESIGN.md in the repository root (the Mercury
- * design language plus MileSnap's mobile adaptations). Screens use these roles, never
- * raw colour values, so the night and day themes stay in step.
+ * Design tokens. The source of truth is DESIGN.md in the repository root ("The open
+ * road": road paint, asphalt and highway signs). Screens use these roles, never raw
+ * colour values, so the day and night themes stay in step.
  */
-const night = {
-  canvas: '#171721',
-  card: 'rgba(30, 30, 42, 0.78)',
-  cardRaised: 'rgba(40, 40, 56, 0.86)',
-  sheet: 'rgba(30, 30, 42, 0.97)',
-  text: '#ededf3',
-  textMuted: '#c9c9d4',
-  textFaint: '#b8b8c8',
-  primary: '#5266eb',
-  onPrimary: '#ffffff',
-  /** Links, active icons and the label of quiet buttons. */
-  accent: '#b9caf5',
-  hairline: 'rgba(112, 112, 125, 0.45)',
+const day = {
+  canvas: '#FFFFFF',
+  /** Cards and grouped rows. */
+  surface: '#F4F4F1',
+  surfaceStrong: '#E6E6E0',
+  sheet: '#FFFFFF',
+  text: '#000000',
+  textMuted: '#4A4A46',
+  textFaint: '#666661',
+  /** Road paint: the one main action on a screen, and whatever is selected. Always black text. */
+  primary: '#FFED00',
+  primaryPressed: '#E6D200',
+  onPrimary: '#000000',
+  /** Icons and links that need to stand out without being the main action. */
+  accent: '#000000',
+  /** Asphalt: the dark panels. */
+  ink: '#111111',
+  onInk: '#FFFFFF',
+  onInkMuted: '#C4C4BE',
+  hairline: '#DCDCD6',
+  outline: '#111111',
 
-  // Glass recipes: fill, edge and the gloss that fades down from the top edge.
-  primaryFill: 'rgba(82, 102, 235, 0.92)',
-  primaryEdge: 'rgba(196, 204, 255, 0.55)',
-  primarySheen: 'rgba(255, 255, 255, 0.22)',
-  glassFill: 'rgba(175, 178, 206, 0.20)',
-  glassEdge: 'rgba(175, 178, 206, 0.36)',
-  ghostFill: 'rgba(175, 178, 206, 0.10)',
-  ghostEdge: 'rgba(175, 178, 206, 0.20)',
-  selectedFill: 'rgba(156, 180, 232, 0.20)',
-  selectedEdge: 'rgba(156, 180, 232, 0.55)',
-  sheen: 'rgba(255, 255, 255, 0.14)',
+  /** Guide-sign green: money saved and confirmations. */
+  money: '#0B7A3B',
+  onMoney: '#FFFFFF',
+  moneyText: '#0B7A3B',
+  amber: '#F5A623',
 
-  danger: '#ffb4c2',
-  dangerFill: 'rgba(255, 110, 140, 0.14)',
-  dangerEdge: 'rgba(255, 110, 140, 0.38)',
+  danger: '#B3261E',
+  onDanger: '#FFFFFF',
+  dangerFill: '#FBE9E6',
 
-  inputFill: 'rgba(175, 178, 206, 0.10)',
-  inputEdge: 'rgba(175, 178, 206, 0.30)',
-  scrim: 'rgba(8, 8, 14, 0.62)',
+  inputFill: '#FFFFFF',
+  inputEdge: '#8A8A84',
+  scrim: 'rgba(0, 0, 0, 0.6)',
 
-  // The tab bar and toasts stay in the night colour in both themes.
-  bar: 'rgba(23, 23, 33, 0.74)',
-  barSolid: 'rgba(30, 30, 42, 0.96)',
-  barEdge: 'rgba(175, 178, 206, 0.24)',
-  onBar: '#ededf3',
-  onBarMuted: '#a9a9b8',
-  barActive: 'rgba(156, 180, 232, 0.22)',
-  /** Frosted strip behind a flow's header and footer; the page shows through it. */
-  veil: 'rgba(23, 23, 33, 0.58)',
-  veilSolid: 'rgba(23, 23, 33, 0.94)',
+  bar: '#111111',
+  onBar: '#FFFFFF',
+  onBarMuted: '#B8B8B2',
 
-  // Soft light behind everything, so glass has something to refract.
-  glowA: 'rgba(82, 102, 235, 0.22)',
-  glowB: 'rgba(138, 92, 246, 0.12)',
-  glowC: 'rgba(156, 180, 232, 0.07)',
+  /** The painted scenery behind the dashboard road. */
+  sky: '#FFF3D1',
+  sun: '#F5A623',
+  hillFar: '#F2D08A',
+  hillNear: '#0B7A3B',
+  road: '#2A2A28',
 };
 
-const day: typeof night = {
-  canvas: '#fbfcfd',
-  card: 'rgba(237, 236, 251, 0.80)',
-  cardRaised: 'rgba(255, 255, 255, 0.88)',
-  sheet: 'rgba(255, 255, 255, 0.98)',
-  text: '#28253b',
-  textMuted: '#554e7b',
-  textFaint: '#5d587c',
-  primary: '#5266eb',
-  onPrimary: '#ffffff',
-  accent: '#3443b8',
-  hairline: 'rgba(195, 195, 204, 0.90)',
+export type Colors = typeof day;
 
-  primaryFill: '#5266eb',
-  primaryEdge: 'rgba(58, 76, 205, 0.55)',
-  primarySheen: 'rgba(255, 255, 255, 0.24)',
-  glassFill: 'rgba(82, 102, 235, 0.10)',
-  glassEdge: 'rgba(82, 102, 235, 0.26)',
-  ghostFill: 'rgba(112, 115, 147, 0.10)',
-  ghostEdge: 'rgba(112, 115, 147, 0.24)',
-  selectedFill: 'rgba(82, 102, 235, 0.16)',
-  selectedEdge: 'rgba(82, 102, 235, 0.50)',
-  sheen: 'rgba(255, 255, 255, 0.60)',
+const night: Colors = {
+  canvas: '#0F0F0E',
+  surface: '#1C1C1A',
+  surfaceStrong: '#2D2D2A',
+  sheet: '#1C1C1A',
+  text: '#FFFFFF',
+  textMuted: '#C9C9C3',
+  textFaint: '#A3A39D',
+  primary: '#FFED00',
+  primaryPressed: '#E6D200',
+  onPrimary: '#000000',
+  accent: '#FFED00',
+  ink: '#262624',
+  onInk: '#FFFFFF',
+  onInkMuted: '#C4C4BE',
+  hairline: '#363632',
+  outline: '#8A8A84',
 
-  danger: '#a01d38',
-  dangerFill: 'rgba(176, 35, 63, 0.08)',
-  dangerEdge: 'rgba(200, 40, 75, 0.30)',
+  money: '#0B7A3B',
+  onMoney: '#FFFFFF',
+  moneyText: '#57C283',
+  amber: '#F5A623',
 
-  inputFill: 'rgba(255, 255, 255, 0.72)',
-  inputEdge: 'rgba(112, 115, 147, 0.34)',
-  scrim: 'rgba(23, 23, 33, 0.45)',
+  danger: '#FF9A8C',
+  onDanger: '#000000',
+  dangerFill: '#3A1A16',
 
-  bar: 'rgba(23, 23, 33, 0.80)',
-  barSolid: 'rgba(30, 30, 42, 0.97)',
-  barEdge: 'rgba(175, 178, 206, 0.24)',
-  onBar: '#ededf3',
-  onBarMuted: '#a9a9b8',
-  barActive: 'rgba(156, 180, 232, 0.22)',
-  veil: 'rgba(251, 252, 253, 0.62)',
-  veilSolid: 'rgba(251, 252, 253, 0.95)',
+  inputFill: '#141413',
+  inputEdge: '#7A7A74',
+  scrim: 'rgba(0, 0, 0, 0.72)',
 
-  glowA: 'rgba(82, 102, 235, 0.14)',
-  glowB: 'rgba(237, 236, 251, 1)',
-  glowC: 'rgba(156, 180, 232, 0.20)',
+  bar: '#000000',
+  onBar: '#FFFFFF',
+  onBarMuted: '#B8B8B2',
+
+  sky: '#1A1814',
+  sun: '#FFF3D1',
+  hillFar: '#2B2720',
+  hillNear: '#07552A',
+  road: '#2A2A28',
 };
 
-export type Colors = typeof night;
 export const palettes = { night, day };
 
-/** 8dp base grid (DESIGN.md "Spacing System"), with one half step for tight gaps. */
 export const space = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, huge: 40, section: 56 } as const;
-export const radius = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, sheet: 28, pill: 999 } as const;
+/** Everything is square-cut except road signs, which have the rounded corners real ones do. */
+export const radius = { none: 0, cut: 2, sign: 10 } as const;
 
-/** Minimum touch target. Mercury's web pills are 40px; on a phone they grow to 48dp. */
+/** Minimum touch target. */
 export const TOUCH = 48;
-/** Height of the main action buttons. */
-export const BUTTON_HEIGHT = 52;
-/** The floating tab bar: its height and the gap that lifts it off the screen edge. */
-export const TAB_BAR = { height: 64, gap: 12 } as const;
+export const BUTTON_HEIGHT = 54;
+export const TAB_BAR_HEIGHT = 62;
 /** Readable line length on tablets and in the browser preview. */
 export const MAX_WIDTH = 640;
 
-/**
- * Live backdrop blur on bars. On Android it needs Android 12+; older versions get the
- * same glass without the blur. Set to false to turn live blur off everywhere.
- */
-export const LIVE_BLUR = true;
-
-/** Inter, the open substitute DESIGN.md names for Mercury's own typeface. Never bolder than 500. */
-export const font = { light: 'Inter_300Light', regular: 'Inter_400Regular', medium: 'Inter_500Medium' } as const;
+/** Overpass, drawn from the lettering on US highway signs. */
+export const font = {
+  regular: 'Overpass_400Regular',
+  medium: 'Overpass_600SemiBold',
+  bold: 'Overpass_800ExtraBold',
+  heavy: 'Overpass_900Black',
+} as const;
 
 // Weight comes from the font file, so no fontWeight here: Android would fake a bold on top of it.
 export const type = {
-  stat: { fontFamily: font.regular, fontSize: 48, lineHeight: 54, letterSpacing: 0.4 },
-  display: { fontFamily: font.regular, fontSize: 36, lineHeight: 42, letterSpacing: 0.3 },
-  headline: { fontFamily: font.medium, fontSize: 28, lineHeight: 34, letterSpacing: 0.3 },
-  title: { fontFamily: font.medium, fontSize: 20, lineHeight: 26, letterSpacing: 0.2 },
-  bodyLg: { fontFamily: font.light, fontSize: 18, lineHeight: 26 },
-  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: font.medium, fontSize: 16, lineHeight: 22 },
-  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, letterSpacing: 0.07 },
-  smallStrong: { fontFamily: font.medium, fontSize: 14, lineHeight: 20, letterSpacing: 0.07 },
-  label: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, letterSpacing: 0.7, textTransform: 'uppercase' },
-  legal: { fontFamily: font.regular, fontSize: 12, lineHeight: 17, letterSpacing: 0.24 },
+  stat: { fontFamily: font.heavy, fontSize: 56, lineHeight: 58, letterSpacing: -1.6 },
+  display: { fontFamily: font.heavy, fontSize: 42, lineHeight: 43, letterSpacing: -1.2 },
+  headline: { fontFamily: font.heavy, fontSize: 32, lineHeight: 34, letterSpacing: -0.8 },
+  title: { fontFamily: font.bold, fontSize: 21, lineHeight: 25, letterSpacing: -0.3 },
+  bodyLg: { fontFamily: font.regular, fontSize: 18, lineHeight: 26 },
+  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 23 },
+  bodyStrong: { fontFamily: font.bold, fontSize: 16, lineHeight: 21, letterSpacing: -0.1 },
+  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
+  smallStrong: { fontFamily: font.bold, fontSize: 14, lineHeight: 19 },
+  label: { fontFamily: font.bold, fontSize: 13, lineHeight: 17 },
+  legal: { fontFamily: font.regular, fontSize: 12, lineHeight: 17 },
 } as const;
 
 export type TypeVariant = keyof typeof type;

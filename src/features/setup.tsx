@@ -1,0 +1,238 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import {
+  CURRENCIES,
+  currencySymbol,
+  formatDate,
+  numberText,
+  parsePercent,
+  parseRate,
+  RATES_REVIEWED_ON,
+  REGION_ORDER,
+  REGIONS,
+  todayIso,
+  unitLabel,
+  type DistanceUnit,
+  type RateMode,
+  type RegionCode,
+} from '@/domain';
+import { describeRate, describeRateSource } from '@/features/rates';
+import { useOnboardingStore } from '@/store/onboardingStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { Chip, ChoiceCard, Field, Segmented, Sign, Text, space } from '@/ui';
+
+/** Region, rate and tax inputs, shared by first-run setup and Settings. */
+
+export const SETUP_STEPS = 2;
+
+/**
+ * Marks setup as seen and leaves it. Works for the first run (setup is the only page)
+ * and for a replay from Settings (setup sits on top of the tabs).
+ */
+export async function finishSetup(then?: () => void): Promise<void> {
+  await useOnboardingStore.getState().complete();
+  if (router.canDismiss()) router.dismissAll();
+  router.replace('/');
+  then?.();
+}
+
+function describe(code: RegionCode): string {
+  const preset = REGIONS[code];
+  if (!preset.schedule) return 'Set your own rate, currency and units';
+  return `${preset.authority} rate, ${preset.currency}, ${unitLabel(preset.distanceUnit, 'long')}`;
+}
+
+export function RegionPicker() {
+  const region = useSettingsStore((state) => state.settings.region);
+  const applyRegion = useSettingsStore((state) => state.applyRegion);
+  return (
+    <View accessibilityRole="radiogroup" style={styles.list}>
+      {REGION_ORDER.map((code) => (
+        <ChoiceCard
+          key={code}
+          title={code === 'OTHER' ? 'Somewhere else' : REGIONS[code].name}
+          body={describe(code)}
+          selected={region === code}
+          onPress={() => {
+            if (region !== code) applyRegion(code).catch(() => undefined);
+          }}
+          testID={`region-${code}`}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** The mileage rate in force, or the fields to set one's own. Values are stored when a field loses focus. */
+export function RateSettings() {
+  const settings = useSettingsStore((state) => state.settings);
+  const update = useSettingsStore((state) => state.update);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const preset = REGIONS[settings.region];
+  const official = settings.rateMode === 'regional' && preset.schedule !== null;
+  const unit = settings.distanceUnit;
+  const perUnit = unitLabel(unit, 'long').replace(/s$/, '');
+  const today = todayIso();
+
+  const commit = () => {
+    if (draft === null) return;
+    const value = parseRate(draft);
+    if (value === null) {
+      setError(`Enter an amount per ${perUnit}, such as 0.50`);
+      return;
+    }
+    setError(null);
+    setDraft(null);
+    update({ customRate: value }).catch(() => undefined);
+  };
+
+  return (
+    <View style={styles.block}>
+      {preset.schedule ? (
+        <Segmented<RateMode>
+          label="Rate source"
+          value={settings.rateMode}
+          onChange={(rateMode) => update({ rateMode }).catch(() => undefined)}
+          options={[
+            { value: 'regional', label: `${preset.authority} rate`, testID: 'rate-official' },
+            { value: 'custom', label: 'My own rate', testID: 'rate-custom' },
+          ]}
+        />
+      ) : null}
+      {official ? (
+        <>
+          <Sign tone="warning" style={styles.sign} accessible>
+            <Text variant="headline" color="onPrimary" tabular testID="current-rate">
+              {describeRate(settings, today)}
+            </Text>
+            <Text variant="small" color="onPrimary">
+              {describeRateSource(settings, today)}
+            </Text>
+          </Sign>
+          <Text variant="small" color="textMuted">
+            Each trip uses the rate in force on its date. Rates last checked {formatDate(RATES_REVIEWED_ON, { year: true })}; if {preset.authority}{' '}
+            has announced a newer one, use your own rate until the app is updated.
+          </Text>
+        </>
+      ) : (
+        <>
+          <Field
+            large
+            label={`Rate per ${perUnit}`}
+            value={draft ?? numberText(settings.customRate)}
+            onChangeText={(text) => {
+              setDraft(text);
+              setError(null);
+            }}
+            onBlur={commit}
+            onSubmitEditing={commit}
+            keyboardType="decimal-pad"
+            prefix={currencySymbol(settings.currency)}
+            error={error}
+            helper="Use the rate your tax authority or client allows."
+            testID="custom-rate"
+          />
+          <CurrencyAndUnits />
+        </>
+      )}
+    </View>
+  );
+}
+
+export function CurrencyAndUnits() {
+  const settings = useSettingsStore((state) => state.settings);
+  const update = useSettingsStore((state) => state.update);
+  return (
+    <View style={styles.block}>
+      <View style={styles.wrap}>
+        {CURRENCIES.map((code) => (
+          <Chip
+            key={code}
+            label={`${code} ${currencySymbol(code)}`}
+            selected={settings.currency === code}
+            onPress={() => update({ currency: code }).catch(() => undefined)}
+            testID={`currency-${code}`}
+          />
+        ))}
+      </View>
+      <Segmented<DistanceUnit>
+        label="Distance unit"
+        value={settings.distanceUnit}
+        onChange={(distanceUnit) => update({ distanceUnit }).catch(() => undefined)}
+        options={[
+          { value: 'mi', label: 'Miles' },
+          { value: 'km', label: 'Kilometres' },
+        ]}
+      />
+    </View>
+  );
+}
+
+const PRESETS = [10, 15, 20, 25, 30, 40];
+
+export function TaxRatePicker() {
+  const settings = useSettingsStore((state) => state.settings);
+  const update = useSettingsStore((state) => state.update);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const typical = REGIONS[settings.region].defaultTaxRatePct;
+  const options = [...new Set([...PRESETS, typical])].sort((a, b) => a - b);
+
+  const commit = () => {
+    if (draft === null) return;
+    const value = parsePercent(draft);
+    if (value === null) {
+      setError('Enter a percentage between 0 and 100');
+      return;
+    }
+    setError(null);
+    setDraft(null);
+    update({ taxRatePct: value }).catch(() => undefined);
+  };
+
+  return (
+    <View style={styles.block}>
+      <View style={styles.wrap}>
+        {options.map((option) => (
+          <Chip
+            key={option}
+            label={`${numberText(option)}%`}
+            selected={draft === null && settings.taxRatePct === option}
+            onPress={() => {
+              setDraft(null);
+              setError(null);
+              update({ taxRatePct: option }).catch(() => undefined);
+            }}
+            testID={`tax-${option}`}
+          />
+        ))}
+      </View>
+      <Field
+        label="Or type your rate"
+        value={draft ?? numberText(settings.taxRatePct)}
+        onChangeText={(text) => {
+          setDraft(text);
+          setError(null);
+        }}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        keyboardType="decimal-pad"
+        suffix="%"
+        error={error}
+        testID="tax-rate"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: space.xs },
+  block: { gap: space.sm },
+  sign: { gap: space.xxs },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+});

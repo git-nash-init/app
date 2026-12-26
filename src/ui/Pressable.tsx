@@ -1,11 +1,8 @@
-import { useState, type ReactNode } from 'react';
-import {
-  Animated,
-  Pressable as RNPressable,
-  type PressableProps as RNPressableProps,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable as RNPressable, type PressableProps as RNPressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+
+import { haptic, type Haptic } from './haptics';
 
 export interface ScalePressableProps extends Omit<RNPressableProps, 'style'> {
   style?: StyleProp<ViewStyle>;
@@ -13,32 +10,45 @@ export interface ScalePressableProps extends Omit<RNPressableProps, 'style'> {
   containerStyle?: StyleProp<ViewStyle>;
   /** How far the control shrinks while pressed. 1 disables the effect. */
   pressedScale?: number;
+  /** Light tick on press. Pass null for controls that are pressed repeatedly. */
+  feedback?: Haptic | null;
 }
 
-/** Pressable with a quick spring "give" on touch: the app's standard press feedback. */
-export function ScalePressable({ style, containerStyle, pressedScale = 0.97, onPressIn, onPressOut, disabled, ...rest }: ScalePressableProps) {
-  // Held in state (not a ref) so it can be read while rendering.
-  const [scale] = useState(() => new Animated.Value(1));
+const SPRING = { stiffness: 520, damping: 26, mass: 0.6 };
 
-  const animate = (toValue: number) =>
-    Animated.spring(scale, { toValue, useNativeDriver: true, speed: 40, bounciness: 4 }).start();
+/** Pressable with a quick spring "give" on touch: the app's standard press feedback. */
+export function ScalePressable({
+  style,
+  containerStyle,
+  pressedScale = 0.97,
+  feedback = 'tap',
+  onPress,
+  onPressIn,
+  onPressOut,
+  disabled,
+  ...rest
+}: ScalePressableProps) {
+  const scale = useSharedValue(1);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
     <RNPressable
       style={containerStyle}
       disabled={disabled}
+      onPress={(event) => {
+        if (feedback) haptic(feedback);
+        onPress?.(event);
+      }}
       onPressIn={(event) => {
-        animate(pressedScale);
+        scale.set(withSpring(pressedScale, SPRING));
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        animate(1);
+        scale.set(withSpring(1, SPRING));
         onPressOut?.(event);
       }}
       {...rest}>
-      <Animated.View style={[style, { transform: [{ scale }] }, disabled ? { opacity: 0.45 } : null]}>
-        {rest.children as ReactNode}
-      </Animated.View>
+      <Animated.View style={[style, animated, disabled ? { opacity: 0.4 } : null]}>{rest.children as ReactNode}</Animated.View>
     </RNPressable>
   );
 }

@@ -2,24 +2,14 @@ import { router } from 'expo-router';
 import { Fragment, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import {
-  computeTripDeductions,
-  effectiveSchedule,
-  formatDistance,
-  formatMoney,
-  formatMonthYear,
-  inRange,
-  monthRangeOf,
-  todayIso,
-  unitLabel,
-} from '@/domain';
+import { computeTripDeductions, effectiveSchedule, formatDistance, formatMoney, formatMonthYear, inRange, monthRangeOf, todayIso } from '@/domain';
 import { TripRow } from '@/features/activity';
+import { openTripForm } from '@/features/entry';
 import { describeRate, describeRateSource } from '@/features/rates';
-import { startTripFlow } from '@/features/tripFlow';
 import { useTripTracker } from '@/services/tripTracker';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { ActionCard, Card, Divider, EmptyState, ROW_INSET, Screen, SectionHeader, StatTile, Text, space } from '@/ui';
+import { ActionCard, Card, Divider, EmptyState, ROW_INSET, SceneArt, Screen, SectionHeader, Sign, Text, space } from '@/ui';
 
 export default function MileageScreen() {
   const settings = useSettingsStore((state) => state.settings);
@@ -43,29 +33,26 @@ export default function MileageScreen() {
   const recent = trips.slice(0, 5);
 
   return (
-    <Screen title="Log Mileage" subtitle="Record a trip in seconds">
+    <Screen
+      title="Log mileage"
+      subtitle={`${formatDistance(month.distanceM, settings.distanceUnit)} for work in ${formatMonthYear(today)}, ${formatMoney(month.deductionMinor, settings.currency)} deducted`}
+      hero={<SceneArt scene="trips" ratio={1.9} />}>
       <View style={styles.actions}>
         {tracking ? (
           <ActionCard
-            emphasis
+            tone="paint"
             icon="crosshairs-gps"
             title="Trip in progress"
-            body="Tap to see it or to stop"
+            body="Open it to stop and save"
             trailing={formatDistance(liveDistanceM, settings.distanceUnit)}
             onPress={() => router.push('/trip/track')}
             testID="resume-tracking"
           />
         ) : (
           <>
+            <ActionCard tone="paint" icon="pencil" title="Type in a trip" body="You know how far you drove" onPress={() => openTripForm()} testID="enter-trip" />
             <ActionCard
-              emphasis
-              icon="pencil-plus-outline"
-              title="Enter a trip"
-              body="Say where you went and how far"
-              onPress={startTripFlow}
-              testID="enter-trip"
-            />
-            <ActionCard
+              tone="ink"
               icon="crosshairs-gps"
               title="Track with GPS"
               body="Measures the distance while the app is open"
@@ -76,46 +63,33 @@ export default function MileageScreen() {
         )}
       </View>
 
-      <SectionHeader title={formatMonthYear(today)} />
-      <View style={styles.tiles}>
-        <StatTile
-          icon="map-marker-distance"
-          label={`Business ${unitLabel(settings.distanceUnit, 'long')}`}
-          value={formatDistance(month.distanceM, settings.distanceUnit, false)}
-        />
-        <StatTile icon="cash-multiple" label="Mileage deduction" value={formatMoney(month.deductionMinor, settings.currency)} />
-      </View>
-
-      <Card style={styles.rate}>
-        <Text variant="label" color="accent">
-          {describeRateSource(settings, today)}
-        </Text>
-        <Text variant="bodyStrong" tabular testID="mileage-rate">
+      <Sign tone="warning" style={styles.rate} accessible>
+        <Text variant="title" color="onPrimary" tabular testID="mileage-rate">
           {describeRate(settings, today)}
         </Text>
-      </Card>
+        <Text variant="small" color="onPrimary">
+          {describeRateSource(settings, today)}
+        </Text>
+      </Sign>
 
-      <SectionHeader title="Recent trips" />
-      {recent.length > 0 ? (
-        <Card padded={false}>
-          {recent.map((trip, index) => (
+      <SectionHeader title="Latest trips" />
+      <Card padded={false}>
+        {recent.length > 0 ? (
+          recent.map((trip, index) => (
             <Fragment key={trip.id}>
               {index > 0 ? <Divider inset={ROW_INSET} /> : null}
-              <TripRow trip={trip} settings={settings} deductionMinor={deductions.get(trip.id) ?? 0} />
+              <TripRow trip={trip} unit={settings.distanceUnit} currency={settings.currency} deductionMinor={deductions.get(trip.id) ?? 0} />
             </Fragment>
-          ))}
-        </Card>
-      ) : (
-        <Card>
-          <EmptyState icon="map-marker-path" title="No trips yet" body="Trips you log appear here, with the deduction each one earned." />
-        </Card>
-      )}
+          ))
+        ) : (
+          <EmptyState title="No trips yet" body="Trips you log appear here, with the deduction each one earned." />
+        )}
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: space.sm },
-  tiles: { flexDirection: 'row', gap: space.xs },
-  rate: { gap: space.xxs },
+  actions: { gap: space.xs },
+  rate: { paddingVertical: space.sm },
 });

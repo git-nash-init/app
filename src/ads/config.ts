@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { TestIds } from 'react-native-google-mobile-ads';
 
 interface AdsExtra {
@@ -39,4 +40,7 @@ export function resolveAdUnitIds(extra: AdsExtra | undefined, isDev: boolean): A
   return { banner: bannerUnitId!, interstitial: interstitialUnitId!, rewarded: rewardedUnitId!, test: false };
 }
 
-export const adUnitIds: AdUnitIds = resolveAdUnitIds(Constants.expoConfig?.extra?.ads as AdsExtra | undefined, __DEV__);
+export const adUnitIds: AdUnitIds = resolveAdUnitIds(
+  (Platform.OS === 'ios' ? Constants.expoConfig?.extra?.adsIos : Constants.expoConfig?.extra?.ads) as AdsExtra | undefined,
+  __DEV__
+);

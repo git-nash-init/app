@@ -1,0 +1,32 @@
+# With no connection no ad can load, so the report must unlock by itself. Android only.
+appId: com.milesnap.app
+---
+- setAirplaneMode: enabled
+- tapOn:
+    id: tab-dashboard
+- scrollUntilVisible:
+    element:
+      id: open-export
+    direction: DOWN
+- tapOn:
+    id: open-export
+- extendedWaitUntil:
+    visible:
+      id: export-pdf
+    timeout: 10000
+- takeScreenshot: 16-export
+- tapOn:
+    id: export-pdf
+- extendedWaitUntil:
+    visible:
+      id: unlock-export-once
+    timeout: 10000
+- takeScreenshot: 17-unlock
+- tapOn:
+    id: unlock-export-once
+- extendedWaitUntil:
+    visible: '.*milesnap-.*pdf.*'
+    timeout: 60000
+- takeScreenshot: 18-share-sheet
+- back
+- setAirplaneMode: disabled

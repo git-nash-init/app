@@ -14,7 +14,7 @@ const EMPTY: OcrOutput = { lines: [], text: '' };
  * Never throws — an unreadable image simply yields no lines and the user types the values.
  */
 export async function recognizeReceipt(imageUri: string): Promise<OcrOutput> {
-  if (Platform.OS !== 'android') return EMPTY;
+  if (Platform.OS === 'web') return EMPTY;
   try {
     // Loaded lazily so the JS bundle still starts where the native module is absent (web preview, tests).
     const { recognizeText } = await import('rn-mlkit-ocr');

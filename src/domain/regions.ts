@@ -38,11 +38,11 @@ export interface RegionPreset {
 }
 
 /**
- * Official rates, last checked against the sources below on 2026-12-24.
+ * Official rates, last checked against the sources below on 2026-12-26.
  * Authorities revise these (the IRS did so mid-2026), so every figure can be
  * overridden with a custom rate in Settings. Add new periods at the end.
  */
-export const RATES_REVIEWED_ON: IsoDate = '2026-12-24';
+export const RATES_REVIEWED_ON: IsoDate = '2026-12-26';
 
 export const REGIONS: Record<RegionCode, RegionPreset> = {
   US: {
@@ -106,6 +106,8 @@ export const REGIONS: Record<RegionCode, RegionPreset> = {
         { from: '2024-01-01', tiers: [{ upTo: 5000, rate: 0.7 }, { upTo: null, rate: 0.64 }] },
         { from: '2025-01-01', tiers: [{ upTo: 5000, rate: 0.72 }, { upTo: null, rate: 0.66 }] },
         { from: '2026-01-01', tiers: [{ upTo: 5000, rate: 0.73 }, { upTo: null, rate: 0.67 }] },
+        // Department of Finance release of 2026-12-22.
+        { from: '2027-01-01', tiers: [{ upTo: 5000, rate: 0.77 }, { upTo: null, rate: 0.71 }] },
       ],
     },
   },

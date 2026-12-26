@@ -2,17 +2,17 @@ import { parseReceipt, todayIso, type ReceiptInput, type RegionCode, type Settin
 import { storeReceiptImage, type PickedImage } from '@/services/images';
 import { recognizeReceipt } from '@/services/ocr';
 import { useDataStore } from '@/store/dataStore';
-import type { ReceiptDraft } from '@/store/draftStore';
+import type { ReceiptScan } from '@/store/handoffStore';
 
 /** Compresses and stores the photo, then (optionally) reads it on-device. */
-export async function prepareDraft(image: PickedImage, useOcr: boolean, region: RegionCode): Promise<ReceiptDraft> {
+export async function prepareDraft(image: PickedImage, useOcr: boolean, region: RegionCode): Promise<ReceiptScan> {
   const imageUri = await storeReceiptImage(image);
   if (!useOcr) return { imageUri, ocrText: null, parsed: null, scanned: false };
   const { lines, text } = await recognizeReceipt(imageUri);
   return { imageUri, ocrText: text || null, parsed: parseReceipt(lines, region, todayIso()), scanned: true };
 }
 
-export function draftToInput(draft: ReceiptDraft, settings: Settings): ReceiptInput {
+export function draftToInput(draft: ReceiptScan, settings: Settings): ReceiptInput {
   return {
     date: draft.parsed?.date ?? todayIso(),
     merchant: draft.parsed?.merchant ?? '',

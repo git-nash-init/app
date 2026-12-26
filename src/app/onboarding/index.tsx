@@ -1,45 +1,40 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { finishOnboarding, ONBOARDING_STEPS, PointRow } from '@/features/onboarding';
-import { FlowScreen, Glass, Text, space, useColors } from '@/ui';
+import { finishSetup } from '@/features/setup';
+import { Button, MAX_WIDTH, SceneArt, Text, space, useColors } from '@/ui';
 
 export default function WelcomeScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   return (
-    <FlowScreen
-      step={1}
-      steps={ONBOARDING_STEPS}
-      onBack={null}
-      primary={{ label: 'Get started', trailingIcon: 'arrow-right', onPress: () => router.push('/onboarding/region'), testID: 'onboarding-start' }}
-      secondary={{ label: 'Skip setup', onPress: () => finishOnboarding().catch(() => undefined), testID: 'onboarding-skip' }}>
-      <View style={styles.hero}>
-        <Glass tone="primary" style={styles.mark}>
-          <MaterialCommunityIcons name="map-marker-path" size={36} color={colors.onPrimary} />
-        </Glass>
-        <Text variant="label" color="accent">
-          MileSnap
-        </Text>
-        <Text variant="display" accessibilityRole="header" testID="flow-heading">
-          Every business mile and receipt, logged in seconds.
-        </Text>
-        <Text variant="bodyLg" color="textMuted">
-          A mileage log and receipt scanner for people who work for themselves.
-        </Text>
+    <View style={[styles.root, { backgroundColor: colors.primary }]}>
+      <View style={styles.art}>
+        <SceneArt scene="road" style={styles.fill} />
       </View>
-
-      <View style={styles.points}>
-        <PointRow icon="map-marker-distance" title="Mileage that prices itself" body="Official IRS, HMRC and CRA rates are built in, or set your own." />
-        <PointRow icon="camera-outline" title="Receipts read for you" body="Take a photo and the merchant, date and total are filled in." />
-        <PointRow icon="file-chart-outline" title="Reports for tax time" body="Export a PDF or CSV for any month or tax year." />
+      <View style={[styles.copy, { paddingBottom: insets.bottom + space.md }]}>
+        <Animated.View entering={FadeInDown.duration(500)} style={styles.words}>
+          <Text variant="display" color="onPrimary" accessibilityRole="header" testID="flow-heading">
+            Every mile{'\n'}is money.
+          </Text>
+          <Text variant="bodyLg" color="onPrimary">
+            MileSnap logs your business miles and receipts, and works out what they save you in tax.
+          </Text>
+        </Animated.View>
+        <Button label="Set up in two steps" variant="dark" trailingIcon="arrow-right" onPress={() => router.push('/onboarding/rate')} testID="onboarding-start" />
+        <Button label="Skip, use my phone's region" variant="text" onPress={() => finishSetup().catch(() => undefined)} testID="onboarding-skip" color={colors.onPrimary} />
       </View>
-    </FlowScreen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: space.sm, marginTop: space.xs },
-  mark: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs },
-  points: { gap: space.lg, marginTop: space.lg },
+  root: { flex: 1 },
+  art: { flex: 1, minHeight: 200, overflow: 'hidden' },
+  // Fills whatever height is left, cropping the scene rather than letterboxing it.
+  fill: { aspectRatio: undefined, height: '100%' },
+  copy: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.xl, gap: space.xs },
+  words: { gap: space.sm, marginBottom: space.md },
 });

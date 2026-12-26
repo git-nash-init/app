@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Installs the release APK on the running emulator, drives it with Maestro and records
+# screenshots, crashes and scrolling frame times in maestro-out/.
+set -uo pipefail
+APP=com.milesnap.app
+OUT="$PWD/maestro-out"
+FLOWS="$PWD/.maestro"
+mkdir -p "$OUT"
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb logcat -c
+status=0
+(cd "$OUT" && maestro test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || status=1
+
+if [ $status -eq 0 ]; then
+  adb shell dumpsys gfxinfo $APP reset > /dev/null
+  for _ in 1 2 3 4 5 6; do
+    adb shell input swipe 540 1700 540 600 250
+    adb shell input swipe 540 700 540 1800 250
+  done
+  adb shell dumpsys gfxinfo $APP | sed -n '/Total frames/,/99th/p' | tee "$OUT/frames.txt"
+  (cd "$OUT" && maestro test --debug-output "$OUT/debug-export" "$FLOWS/export-offline.yaml") || status=1
+fi
+
+adb logcat -d -b crash > "$OUT/crash.txt"
+adb logcat -d | grep -E "ReactNativeJS|FATAL|AndroidRuntime" > "$OUT/app-log.txt" || true
+adb exec-out screencap -p > "$OUT/last-screen.png"
+if grep -q "$APP" "$OUT/crash.txt"; then
+  echo "The app crashed:"
+  cat "$OUT/crash.txt"
+  status=1
+fi
+exit $status

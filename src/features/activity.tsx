@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { memo } from 'react';
 import { Image, StyleSheet } from 'react-native';
 
 import {
@@ -6,11 +7,13 @@ import {
   formatDate,
   formatDistance,
   formatMoney,
+  type CurrencyCode,
+  type DistanceUnit,
   type Receipt,
   type ReceiptCategory,
-  type Settings,
   type Trip,
 } from '@/domain';
+import { receiptThumbnail } from '@/services/images';
 import { type IconName, ListRow, radius } from '@/ui';
 
 export type Entry = { kind: 'trip'; key: string; date: string; trip: Trip } | { kind: 'receipt'; key: string; date: string; receipt: Receipt };
@@ -25,12 +28,12 @@ export function mergeEntries(trips: readonly Trip[], receipts: readonly Receipt[
 }
 
 export const CATEGORY_ICON: Record<ReceiptCategory, IconName> = {
-  fuel: 'gas-station-outline',
+  fuel: 'gas-station',
   meals: 'silverware-fork-knife',
-  tools: 'tools',
+  tools: 'hammer-wrench',
   supplies: 'package-variant-closed',
   software: 'laptop',
-  other: 'dots-horizontal-circle-outline',
+  other: 'dots-horizontal',
 };
 
 export function tripTitle(trip: Trip): string {
@@ -38,38 +41,50 @@ export function tripTitle(trip: Trip): string {
   return route || (trip.purpose === 'business' ? 'Business trip' : 'Personal trip');
 }
 
-export function TripRow({ trip, settings, deductionMinor }: { trip: Trip; settings: Settings; deductionMinor: number }) {
+export interface TripRowProps {
+  trip: Trip;
+  unit: DistanceUnit;
+  currency: CurrencyCode;
+  deductionMinor: number;
+}
+
+// Memoised with plain props: scrolling and typing in the search box no longer redraw every row.
+export const TripRow = memo(function TripRow({ trip, unit, currency, deductionMinor }: TripRowProps) {
   const business = trip.purpose === 'business';
   return (
     <ListRow
-      icon={business ? 'briefcase-outline' : 'home-outline'}
-      iconTone={business ? 'accent' : 'neutral'}
+      icon={business ? 'briefcase' : 'home'}
+      iconTone={business ? 'paint' : 'neutral'}
       title={tripTitle(trip)}
-      subtitle={`${formatDate(trip.date)} · ${business ? 'Business' : 'Personal'}${trip.source === 'gps' ? ' · GPS' : ''}`}
-      value={formatDistance(trip.distanceM, settings.distanceUnit)}
-      valueCaption={business ? formatMoney(deductionMinor, settings.currency) : undefined}
+      subtitle={`${formatDate(trip.date)}, ${business ? 'Business' : 'Personal'}${trip.source === 'gps' ? ', by GPS' : ''}`}
+      value={formatDistance(trip.distanceM, unit)}
+      valueCaption={business ? formatMoney(deductionMinor, currency) : undefined}
       onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(trip.id) } })}
       testID={`trip-row-${trip.id}`}
     />
   );
-}
+});
 
-export function ReceiptRow({ receipt }: { receipt: Receipt }) {
+export const ReceiptRow = memo(function ReceiptRow({ receipt }: { receipt: Receipt }) {
   return (
     <ListRow
       icon={CATEGORY_ICON[receipt.category]}
       iconTone="neutral"
-      leading={receipt.imageUri ? <Image source={{ uri: receipt.imageUri }} style={styles.thumb} accessibilityIgnoresInvertColors /> : undefined}
+      leading={
+        receipt.imageUri ? (
+          <Image source={{ uri: receiptThumbnail(receipt.imageUri) }} resizeMethod="resize" style={styles.thumb} accessibilityIgnoresInvertColors />
+        ) : undefined
+      }
       title={receipt.merchant || 'Unnamed receipt'}
-      subtitle={`${formatDate(receipt.date)} · ${CATEGORY_LABEL[receipt.category]}`}
-      badge={receipt.needsReview ? 'Review' : undefined}
+      subtitle={`${formatDate(receipt.date)}, ${CATEGORY_LABEL[receipt.category]}`}
+      badge={receipt.needsReview ? 'Check' : undefined}
       value={formatMoney(receipt.amountMinor, receipt.currency)}
       onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: String(receipt.id) } })}
       testID={`receipt-row-${receipt.id}`}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
-  thumb: { width: 40, height: 40, borderRadius: radius.md },
+  thumb: { width: 44, height: 44, borderRadius: radius.cut },
 });

@@ -1,12 +1,13 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
-import { formatDistance, formatDuration } from '@/domain';
-import { startTripFlow, startTripFlowFromGps } from '@/features/tripFlow';
+import { formatDuration, metresToUnit } from '@/domain';
+import { openTripForm } from '@/features/entry';
+import { leave } from '@/features/navigation';
+import { Road } from '@/features/RoadHero';
 import { useTripTracker, type TrackerError } from '@/services/tripTracker';
 import { useSettingsStore } from '@/store/settingsStore';
-import { Button, Card, FlowScreen, Glass, Text, radius, space, toast, useColors } from '@/ui';
+import { Button, FlowScreen, Odometer, SceneArt, Text, confirm, space, toast, useColors } from '@/ui';
 
 const TRACKER_ERROR: Record<TrackerError, { title: string; body: string; settings: boolean }> = {
   permission: {
@@ -16,7 +17,7 @@ const TRACKER_ERROR: Record<TrackerError, { title: string; body: string; setting
   },
   'services-off': {
     title: 'Location is turned off',
-    body: "Turn on Location in your phone's quick settings, then try again.",
+    body: "Turn on Location in your phone's settings, then try again.",
     settings: false,
   },
   unavailable: {
@@ -36,12 +37,6 @@ function useElapsedSeconds(startedAt: number | null): number {
   return startedAt === null ? 0 : Math.max(0, Math.round((now - startedAt) / 1000));
 }
 
-/** Leaves this page for the typed-distance flow. */
-function enterManually(): void {
-  router.back();
-  startTripFlow();
-}
-
 export default function TrackTripScreen() {
   const colors = useColors();
   const unit = useSettingsStore((state) => state.settings.distanceUnit);
@@ -57,67 +52,90 @@ export default function TrackTripScreen() {
   const stop = () => {
     const result = tracker.stop();
     if (result.distanceM < 50) {
-      toast('No distance was measured. Enter it instead.');
-      router.back();
-      startTripFlow();
+      toast('No distance was measured. Type it instead.');
+      openTripForm(null, true);
       return;
     }
-    startTripFlowFromGps(result);
+    openTripForm(result, true);
   };
 
-  const cancel = () => {
+  const cancel = async () => {
+    if (tracker.distanceM >= 50) {
+      const ok = await confirm({
+        title: 'Discard this trip?',
+        message: 'The distance measured so far will be lost.',
+        confirmLabel: 'Discard',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     tracker.stop();
-    router.back();
+    leave();
   };
-
-  const error = tracker.error ? TRACKER_ERROR[tracker.error] : null;
 
   if (!tracking) {
+    const error = tracker.error ? TRACKER_ERROR[tracker.error] : null;
     return (
       <FlowScreen
-        title="GPS trip"
+        title="Track a trip"
+        hero={<SceneArt scene={error ? 'empty' : 'trips'} ratio={16 / 10} />}
         heading={error ? error.title : 'Starting the trip timer'}
-        lead={error ? error.body : 'Allow location when your phone asks, so MileSnap can measure the distance.'}
+        lead={
+          error
+            ? error.body
+            : 'Allow location when your phone asks. MileSnap uses it only while a trip is running, to measure the distance.'
+        }
         primary={error ? { label: 'Try again', icon: 'refresh', onPress: () => start().catch(() => undefined), testID: 'tracker-retry' } : undefined}
-        secondary={error ? { label: 'Type the distance instead', variant: 'tonal', onPress: enterManually, testID: 'tracker-manual' } : undefined}>
+        secondary={error ? { label: 'Type the distance', variant: 'outlined', onPress: () => openTripForm(null, true), testID: 'tracker-manual' } : undefined}>
         {error?.settings ? (
-          <Button label="Open app settings" icon="cog-outline" variant="outlined" onPress={() => Linking.openSettings().catch(() => undefined)} />
+          <Button label="Open app settings" icon="cog" variant="outlined" onPress={() => Linking.openSettings().catch(() => undefined)} />
         ) : null}
       </FlowScreen>
     );
   }
 
+  const distance = metresToUnit(tracker.distanceM, unit);
+  const whole = Math.floor(distance);
+
   return (
     <FlowScreen
-      title="GPS trip"
-      primary={{ label: 'Stop and continue', icon: 'stop-circle-outline', onPress: stop, testID: 'tracker-stop' }}
-      secondary={{ label: 'Cancel this trip', onPress: cancel, testID: 'tracker-cancel' }}>
-      <Glass tone="selected" radius={radius.xl} style={styles.live}>
-        <View style={styles.status} accessibilityLiveRegion="polite">
-          <View style={[styles.dot, { backgroundColor: tracker.hasFix ? colors.primary : colors.textFaint }]} />
-          <Text variant="label" color="accent">
-            {tracker.hasFix ? 'Tracking your trip' : 'Finding GPS signal'}
-          </Text>
+      title="Trip in progress"
+      primary={{ label: 'Stop and save', icon: 'flag-checkered', onPress: stop, testID: 'tracker-stop' }}
+      secondary={{ label: 'Discard this trip', onPress: () => cancel().catch(() => undefined), testID: 'tracker-cancel' }}
+      hero={
+        <View style={{ backgroundColor: colors.primary }}>
+          <View style={styles.panel}>
+            <View style={styles.status} accessibilityLiveRegion="polite">
+              {tracker.hasFix ? <View style={styles.dot} /> : <ActivityIndicator size="small" color={colors.onPrimary} />}
+              <Text variant="bodyStrong" color="onPrimary">
+                {tracker.hasFix ? 'Measuring your trip' : 'Finding GPS signal'}
+              </Text>
+            </View>
+            <View style={styles.reading}>
+              <Odometer value={distance.toFixed(2)} size={92} color={colors.onPrimary} testID="tracker-distance" />
+              <Text variant="headline" color="onPrimary">
+                {unit}
+              </Text>
+            </View>
+            <Text variant="headline" color="onPrimary" tabular testID="tracker-time">
+              {formatDuration(elapsed)}
+            </Text>
+          </View>
+          {/* The car crosses the road once per mile or kilometre. */}
+          <Road progress={distance - whole} marker={`${whole + 1} ${unit}`} />
         </View>
-        <Text variant="stat" tabular numberOfLines={1} adjustsFontSizeToFit testID="tracker-distance">
-          {formatDistance(tracker.distanceM, unit)}
-        </Text>
-        <Text variant="bodyLg" color="textMuted" tabular>
-          {formatDuration(elapsed)} elapsed
-        </Text>
-      </Glass>
-      <Card>
-        <Text variant="small" color="textMuted">
-          Keep MileSnap open while you drive. The screen stays on so the trip keeps recording. If you leave this page the timer
-          carries on, and you can come back from Log Mileage.
-        </Text>
-      </Card>
+      }>
+      <Text color="textMuted">
+        Keep MileSnap open while you drive: the screen stays on so the trip keeps recording. You can use the rest of the app meanwhile and come
+        back from Log Mileage.
+      </Text>
     </FlowScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  live: { padding: space.xl, gap: space.xs, alignItems: 'flex-start' },
-  status: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  panel: { padding: space.lg, paddingBottom: space.section, gap: space.xs, alignItems: 'flex-start' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 24 },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#B3261E' },
+  reading: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
 });

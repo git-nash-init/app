@@ -11,6 +11,8 @@ import {
   formatDistance,
   formatMoney,
   formatMonthYear,
+  metresToUnit,
+  nextMilestone,
   numberText,
   rangeFor,
   RECEIPT_CATEGORIES,
@@ -21,28 +23,11 @@ import {
   type PeriodKind,
 } from '@/domain';
 import { CATEGORY_ICON, mergeEntries, ReceiptRow, TripRow } from '@/features/activity';
-import { startExportFlow } from '@/features/exportFlow';
-import { startTripFlow } from '@/features/tripFlow';
+import { openTripForm } from '@/features/entry';
+import { RoadHero } from '@/features/RoadHero';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import {
-  Button,
-  Card,
-  Divider,
-  EmptyState,
-  Glass,
-  IconButton,
-  ListRow,
-  ROW_INSET,
-  Screen,
-  SectionHeader,
-  Segmented,
-  StatTile,
-  Text,
-  radius,
-  space,
-  useColors,
-} from '@/ui';
+import { Button, Card, Divider, EmptyState, IconButton, ListRow, ROW_INSET, Screen, SectionHeader, Segmented, Stat, Text, space, useColors } from '@/ui';
 
 export default function DashboardScreen() {
   const colors = useColors();
@@ -59,82 +44,57 @@ export default function DashboardScreen() {
     [trips, receipts, settings, period, today, deductions]
   );
 
+  const unit = settings.distanceUnit;
   const yearLabel = taxYearLabel(taxYearOf(today, schedule.taxYearStart), schedule.taxYearStart);
-  const periodLabel = period === 'month' ? formatMonthYear(today) : `Tax year ${yearLabel}`;
   const recent = useMemo(() => mergeEntries(trips, receipts).slice(0, 5), [trips, receipts]);
   const needsReview = useMemo(() => receipts.filter((receipt) => receipt.needsReview).length, [receipts]);
   const isEmpty = trips.length === 0 && receipts.length === 0;
   const topCategory = Math.max(1, ...RECEIPT_CATEGORIES.map((category) => summary.receiptsByCategory[category]));
   const money = (minor: number) => formatMoney(minor, settings.currency);
+  const milestone = nextMilestone(metresToUnit(summary.businessDistanceM, unit));
 
   return (
     <Screen
-      eyebrow="MileSnap"
-      title={periodLabel}
+      title={period === 'month' ? formatMonthYear(today) : `Tax year ${yearLabel}`}
+      hero={
+        <RoadHero
+          amount={money(summary.estimatedSavingsMinor)}
+          caption={`${money(summary.deductibleTotalMinor)} deducted, at your ${numberText(settings.taxRatePct)}% tax rate`}
+          progress={milestone.progress}
+          marker={`${milestone.target.toLocaleString('en-US')} ${unit}`}
+        />
+      }
       footer={<AdBanner />}
-      headerRight={<IconButton icon="history" label="Open history" onPress={() => router.push('/history')} testID="open-history" />}>
+      headerRight={<IconButton icon="history" tone="surface" label="Open history" onPress={() => router.push('/history')} testID="open-history" />}>
+      <View style={styles.actions}>
+        <Button label="Log a trip" icon="road-variant" onPress={() => openTripForm()} testID="quick-trip" style={styles.flex} />
+        <Button label="Receipt" icon="camera" variant="dark" onPress={() => router.navigate('/receipts')} testID="quick-receipt" style={styles.flex} />
+      </View>
+
       <Segmented
         label="Summary period"
         value={period}
         onChange={setPeriod}
         options={[
-          { value: 'month', label: 'This month' },
-          { value: 'year', label: `Tax year ${yearLabel}` },
+          { value: 'month', label: 'This month', testID: 'summary-month' },
+          { value: 'year', label: `Tax year ${yearLabel}`, testID: 'summary-year' },
         ]}
       />
-
-      <Glass tone="selected" radius={radius.xl} style={styles.hero} accessible accessibilityRole="summary">
-        <Text variant="label" color="accent">
-          Estimated tax savings
-        </Text>
-        <Text variant="stat" tabular numberOfLines={1} adjustsFontSizeToFit testID="hero-savings">
-          {money(summary.estimatedSavingsMinor)}
-        </Text>
-        <Text variant="small" color="textMuted">
-          {money(summary.deductibleTotalMinor)} in deductions at your {numberText(settings.taxRatePct)}% tax rate
-        </Text>
-      </Glass>
-
-      <View style={styles.actions}>
-        <View style={styles.flex}>
-          <Button label="Log a trip" icon="map-marker-plus-outline" onPress={startTripFlow} testID="quick-trip" />
-        </View>
-        <View style={styles.flex}>
-          <Button label="Receipt" icon="camera-outline" variant="tonal" onPress={() => router.navigate('/receipts')} testID="quick-receipt" />
-        </View>
-      </View>
-
-      <View style={styles.tiles}>
-        <StatTile
-          icon="map-marker-distance"
-          label="Business"
-          value={formatDistance(summary.businessDistanceM, settings.distanceUnit)}
+      <Card style={styles.stats}>
+        <Stat
+          label="for work"
+          value={formatDistance(summary.businessDistanceM, unit)}
           caption={`${summary.businessTripCount} ${summary.businessTripCount === 1 ? 'trip' : 'trips'}`}
         />
-        <StatTile icon="cash-multiple" label="Deduction" value={money(summary.mileageDeductionMinor)} caption="from mileage" />
-        <StatTile
-          icon="receipt-text-outline"
-          label="Receipts"
-          value={money(summary.receiptsTotalMinor)}
-          caption={`${summary.receiptCount} logged`}
-        />
-      </View>
-
-      {isEmpty ? (
-        <Card>
-          <EmptyState
-            icon="rocket-launch-outline"
-            title="Log your first trip or receipt"
-            body="Every business mile and expense you record here adds to your deduction. It takes about ten seconds."
-          />
-        </Card>
-      ) : null}
+        <Stat label="deducted" value={money(summary.mileageDeductionMinor)} />
+        <Stat label="spent" value={money(summary.receiptsTotalMinor)} caption={`${summary.receiptCount} ${summary.receiptCount === 1 ? 'receipt' : 'receipts'}`} />
+      </Card>
 
       {needsReview > 0 ? (
-        <Card tone="tint" padded={false}>
+        <Card tone="surface" padded={false}>
           <ListRow
-            icon="alert-circle-outline"
-            title={`${needsReview} scanned ${needsReview === 1 ? 'receipt needs' : 'receipts need'} a quick check`}
+            icon="alert"
+            title={`${needsReview} scanned ${needsReview === 1 ? 'receipt needs' : 'receipts need'} a check`}
             subtitle="Confirm the amounts the scanner read"
             onPress={() => router.navigate('/receipts')}
             chevron
@@ -142,60 +102,21 @@ export default function DashboardScreen() {
         </Card>
       ) : null}
 
-      {summary.receiptsTotalMinor > 0 ? (
-        <>
-          <SectionHeader title="Expenses by category" />
-          <Card style={styles.categories}>
-            {RECEIPT_CATEGORIES.filter((category) => summary.receiptsByCategory[category] > 0).map((category) => (
-              <View key={category} style={styles.categoryRow}>
-                <MaterialCommunityIcons name={CATEGORY_ICON[category]} size={18} color={colors.accent} />
-                <View style={styles.categoryBody}>
-                  <View style={styles.categoryLine}>
-                    <Text variant="small">{CATEGORY_LABEL[category]}</Text>
-                    <Text variant="smallStrong" tabular>
-                      {money(summary.receiptsByCategory[category])}
-                    </Text>
-                  </View>
-                  <View style={[styles.barTrack, { backgroundColor: colors.ghostFill }]}>
-                    <View
-                      style={[
-                        styles.bar,
-                        {
-                          backgroundColor: colors.primary,
-                          width: `${Math.max(3, (summary.receiptsByCategory[category] / topCategory) * 100)}%`,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              </View>
-            ))}
-            {summary.receiptsByCategory.fuel > 0 ? (
-              <Text variant="legal" color="textMuted">
-                Fuel is tracked but left out of the savings estimate: the mileage rate already covers it.
-              </Text>
-            ) : null}
-            {summary.otherCurrencyReceiptCount > 0 ? (
-              <Text variant="legal" color="textMuted">
-                {summary.otherCurrencyReceiptCount} receipt(s) in another currency are not included in these totals.
-              </Text>
-            ) : null}
-          </Card>
-        </>
+      {isEmpty ? (
+        <Card padded={false}>
+          <EmptyState title="The road starts here" body="Log a business trip or a receipt and watch your savings add up." />
+        </Card>
       ) : null}
 
       {recent.length > 0 ? (
         <>
-          <SectionHeader
-            title="Recent activity"
-            action={<Button label="View all" variant="text" compact block={false} onPress={() => router.push('/history')} />}
-          />
+          <SectionHeader title="Latest" action={<Button label="See all" variant="text" compact trailingIcon="arrow-right" block={false} onPress={() => router.push('/history')} />} />
           <Card padded={false}>
             {recent.map((entry, index) => (
               <Fragment key={entry.key}>
                 {index > 0 ? <Divider inset={ROW_INSET} /> : null}
                 {entry.kind === 'trip' ? (
-                  <TripRow trip={entry.trip} settings={settings} deductionMinor={deductions.get(entry.trip.id) ?? 0} />
+                  <TripRow trip={entry.trip} unit={unit} currency={settings.currency} deductionMinor={deductions.get(entry.trip.id) ?? 0} />
                 ) : (
                   <ReceiptRow receipt={entry.receipt} />
                 )}
@@ -205,8 +126,42 @@ export default function DashboardScreen() {
         </>
       ) : null}
 
-      <Button label="Export tax report" icon="file-export-outline" variant="outlined" onPress={startExportFlow} testID="open-export" />
-      <Text variant="legal" color="textMuted" align="center">
+      {summary.receiptsTotalMinor > 0 ? (
+        <>
+          <SectionHeader title="Where the money went" />
+          <Card style={styles.categories}>
+            {RECEIPT_CATEGORIES.filter((category) => summary.receiptsByCategory[category] > 0).map((category) => (
+              <View key={category} style={styles.categoryRow}>
+                <MaterialCommunityIcons name={CATEGORY_ICON[category]} size={22} color={colors.text} />
+                <View style={styles.categoryBody}>
+                  <View style={styles.categoryLine}>
+                    <Text variant="small">{CATEGORY_LABEL[category]}</Text>
+                    <Text variant="smallStrong" tabular>
+                      {money(summary.receiptsByCategory[category])}
+                    </Text>
+                  </View>
+                  <View style={[styles.barTrack, { backgroundColor: colors.surfaceStrong }]}>
+                    <View style={[styles.bar, { backgroundColor: colors.amber, width: `${Math.max(3, (summary.receiptsByCategory[category] / topCategory) * 100)}%` }]} />
+                  </View>
+                </View>
+              </View>
+            ))}
+            {summary.receiptsByCategory.fuel > 0 ? (
+              <Text variant="small" color="textMuted">
+                Fuel is left out of the savings estimate, because the mileage rate already covers it.
+              </Text>
+            ) : null}
+            {summary.otherCurrencyReceiptCount > 0 ? (
+              <Text variant="small" color="textMuted">
+                {summary.otherCurrencyReceiptCount} receipt(s) in another currency are not included in these totals.
+              </Text>
+            ) : null}
+          </Card>
+        </>
+      ) : null}
+
+      <Button label="Make a tax report" icon="file-document" variant="outlined" onPress={() => router.push('/export')} testID="open-export" style={styles.report} />
+      <Text variant="small" color="textMuted">
         Estimates only, not tax advice. Check rates and eligibility with your accountant.
       </Text>
     </Screen>
@@ -214,14 +169,14 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { padding: space.xl, gap: space.xxs },
-  actions: { flexDirection: 'row', gap: space.sm },
+  actions: { flexDirection: 'row', gap: space.xs },
   flex: { flex: 1 },
-  tiles: { flexDirection: 'row', gap: space.xs },
-  categories: { gap: space.sm },
+  stats: { flexDirection: 'row', gap: space.sm },
+  categories: { gap: space.md },
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  categoryBody: { flex: 1, gap: space.xxs },
+  categoryBody: { flex: 1, gap: 6 },
   categoryLine: { flexDirection: 'row', justifyContent: 'space-between' },
-  barTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  bar: { height: 6, borderRadius: 3 },
+  barTrack: { height: 8 },
+  bar: { height: 8 },
+  report: { marginTop: space.sm },
 });

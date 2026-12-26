@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { BlurTargetView } from 'expo-blur';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,8 +19,6 @@ import { mergeEntries, ReceiptRow, TripRow, type Entry } from '@/features/activi
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import {
-  Backdrop,
-  BlurTargetContext,
   Chip,
   Divider,
   EmptyState,
@@ -32,16 +29,12 @@ import {
   Segmented,
   Text,
   TopBar,
-  type ViewRef,
-  radius,
   space,
   useColors,
 } from '@/ui';
 
 type Kind = 'all' | 'trips' | 'receipts';
 type Period = 'all' | PeriodKind;
-
-const BAR_HEIGHT = 60;
 
 function matches(entry: Entry, query: string): boolean {
   if (!query) return true;
@@ -55,18 +48,18 @@ function matches(entry: Entry, query: string): boolean {
 export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const target = useRef<ViewRef>(null);
   const settings = useSettingsStore((state) => state.settings);
   const trips = useDataStore((state) => state.trips);
   const receipts = useDataStore((state) => state.receipts);
   const [search, setSearch] = useState('');
+  // Typing stays instant; the list catches up a moment later.
+  const query = useDeferredValue(search.trim().toLowerCase());
   const [kind, setKind] = useState<Kind>('all');
   const [period, setPeriod] = useState<Period>('all');
 
   const deductions = useMemo(() => computeTripDeductions(trips, effectiveSchedule(settings)), [trips, settings]);
 
   const { sections, count, deductionMinor, receiptsMinor } = useMemo(() => {
-    const query = search.trim().toLowerCase();
     const range = period === 'all' ? null : rangeFor(period, todayIso(), settings);
     const entries = mergeEntries(kind === 'receipts' ? [] : trips, kind === 'trips' ? [] : receipts).filter(
       (entry) => (!range || inRange(entry.date, range)) && matches(entry, query)
@@ -88,7 +81,7 @@ export default function HistoryScreen() {
       deductionMinor: deduction,
       receiptsMinor: spent,
     };
-  }, [trips, receipts, kind, period, search, settings, deductions]);
+  }, [trips, receipts, kind, period, query, settings, deductions]);
 
   const hasAnything = trips.length + receipts.length > 0;
 
@@ -107,7 +100,7 @@ export default function HistoryScreen() {
           search ? (
             <IconButton icon="close" label="Clear search" onPress={() => setSearch('')} />
           ) : (
-            <MaterialCommunityIcons name="magnify" size={22} color={colors.textMuted} />
+            <MaterialCommunityIcons name="magnify" size={22} color={colors.text} />
           )
         }
       />
@@ -129,70 +122,56 @@ export default function HistoryScreen() {
       {count > 0 ? (
         <Text variant="small" color="textMuted" testID="history-count">
           {count} {count === 1 ? 'entry' : 'entries'}
-          {kind !== 'receipts' ? ` · ${formatMoney(deductionMinor, settings.currency)} mileage deduction` : ''}
-          {kind !== 'trips' ? ` · ${formatMoney(receiptsMinor, settings.currency)} receipts` : ''}
+          {kind !== 'receipts' ? `, ${formatMoney(deductionMinor, settings.currency)} mileage deduction` : ''}
+          {kind !== 'trips' ? `, ${formatMoney(receiptsMinor, settings.currency)} spent` : ''}
         </Text>
       ) : null}
     </View>
   );
 
-  return (
-    <View style={styles.root}>
-      <View style={styles.root}>
-        <BlurTargetView ref={target} style={StyleSheet.absoluteFill}>
-          <Backdrop />
-          <SectionList
-            sections={sections}
-            keyExtractor={(entry) => entry.key}
-            stickySectionHeadersEnabled={false}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={[styles.content, { paddingTop: insets.top + BAR_HEIGHT + space.md }]}
-            ListHeaderComponent={header}
-            ListEmptyComponent={
-              <EmptyState
-                icon={hasAnything ? 'text-search' : 'history'}
-                title={hasAnything ? 'No matching entries' : 'Nothing logged yet'}
-                body={
-                  hasAnything
-                    ? 'Try a different search, or widen the filters above.'
-                    : 'Trips and receipts you save appear here, newest first.'
-                }
-              />
-            }
-            renderSectionHeader={({ section }) => (
-              <Text variant="label" color="textMuted" accessibilityRole="header" style={styles.sectionTitle}>
-                {section.title}
-              </Text>
-            )}
-            renderItem={({ item, index, section }) => {
-              const first = index === 0;
-              const last = index === section.data.length - 1;
-              return (
-                <View
-                  style={[
-                    styles.row,
-                    { backgroundColor: colors.card, borderColor: colors.ghostEdge },
-                    first ? styles.rowFirst : null,
-                    last ? styles.rowLast : null,
-                  ]}>
-                  {first ? null : <Divider inset={ROW_INSET} />}
-                  {item.kind === 'trip' ? (
-                    <TripRow trip={item.trip} settings={settings} deductionMinor={deductions.get(item.trip.id) ?? 0} />
-                  ) : (
-                    <ReceiptRow receipt={item.receipt} />
-                  )}
-                </View>
-              );
-            }}
-          />
-        </BlurTargetView>
-        <BlurTargetContext.Provider value={target}>
-          <TopBar title="History" />
-        </BlurTargetContext.Provider>
+  const { currency, distanceUnit } = settings;
+  const renderItem = useCallback(
+    ({ item, index }: { item: Entry; index: number }) => (
+      <View style={{ backgroundColor: colors.surface }}>
+        {index === 0 ? null : <Divider inset={ROW_INSET} />}
+        {item.kind === 'trip' ? (
+          <TripRow trip={item.trip} unit={distanceUnit} currency={currency} deductionMinor={deductions.get(item.trip.id) ?? 0} />
+        ) : (
+          <ReceiptRow receipt={item.receipt} />
+        )}
       </View>
+    ),
+    [colors.surface, currency, distanceUnit, deductions]
+  );
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.canvas }]}>
+      <TopBar title="History" />
+      <SectionList
+        sections={sections}
+        keyExtractor={(entry) => entry.key}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={12}
+        windowSize={7}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          <EmptyState
+            title={hasAnything ? 'Nothing matches' : 'Nothing logged yet'}
+            body={hasAnything ? 'Try a different search, or widen the filters above.' : 'Trips and receipts you save appear here, newest first.'}
+          />
+        }
+        renderSectionHeader={({ section }) => (
+          <Text variant="title" accessibilityRole="header" style={styles.sectionTitle}>
+            {section.title}
+          </Text>
+        )}
+        renderItem={renderItem}
+      />
       {/* The banner has its own row under the list, so it never covers an entry. */}
-      <View style={{ paddingBottom: insets.bottom, backgroundColor: colors.canvas }}>
+      <View style={{ paddingBottom: insets.bottom }}>
         <AdBanner />
       </View>
     </View>
@@ -202,11 +181,8 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: space.md, paddingBottom: space.xxl, width: '100%', maxWidth: MAX_WIDTH + space.md * 2, alignSelf: 'center' },
-  header: { gap: space.sm, paddingBottom: space.xxs },
+  header: { gap: space.sm, paddingBottom: space.xxs, paddingTop: space.xs },
   chipScroll: { marginHorizontal: -space.md, flexGrow: 0 },
-  chips: { paddingHorizontal: space.md, gap: space.xs, paddingVertical: space.xxs },
-  sectionTitle: { marginTop: space.lg, marginBottom: space.xs },
-  row: { borderLeftWidth: 1, borderRightWidth: 1, overflow: 'hidden' },
-  rowFirst: { borderTopWidth: 1, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  rowLast: { borderBottomWidth: 1, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  chips: { paddingHorizontal: space.md, gap: space.xs },
+  sectionTitle: { marginTop: space.xl, marginBottom: space.xs },
 });

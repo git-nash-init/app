@@ -6,11 +6,14 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * Google's public sample AdMob IDs, which only ever serve test ads.
  */
 
-// Google's documented sample App ID. Safe to ship in source; never earns or risks an account.
+// Google's documented sample App IDs. Safe to ship in source; they never earn or risk an account.
 const ADMOB_SAMPLE_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
+const ADMOB_SAMPLE_APP_ID_IOS = 'ca-app-pub-3940256099942544~1458002511';
 
-// Placeholder until the real applicationId is chosen. It is permanent after the first Play upload.
-const DEFAULT_ANDROID_PACKAGE = 'com.milesnap.app';
+// Placeholder until the real identity is chosen. It is permanent after the first store upload.
+const DEFAULT_APP_ID = 'com.milesnap.app';
+
+const PAINT = '#FFED00';
 
 function env(name: string): string | undefined {
   const value = process.env[name]?.trim();
@@ -18,7 +21,7 @@ function env(name: string): string | undefined {
 }
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const androidPackage = env('APP_ANDROID_PACKAGE') ?? DEFAULT_ANDROID_PACKAGE;
+  const androidPackage = env('APP_ANDROID_PACKAGE') ?? DEFAULT_APP_ID;
   const versionCode = Number.parseInt(env('APP_VERSION_CODE') ?? '1', 10);
 
   return {
@@ -30,12 +33,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     icon: './assets/images/icon.png',
     scheme: 'milesnap',
     userInterfaceStyle: 'automatic',
-    platforms: ['android', 'web'],
+    platforms: ['android', 'ios', 'web'],
     android: {
       package: androidPackage,
       versionCode: Number.isFinite(versionCode) ? versionCode : 1,
       adaptiveIcon: {
-        backgroundColor: '#171721',
+        backgroundColor: PAINT,
         foregroundImage: './assets/images/android-icon-foreground.png',
         monochromeImage: './assets/images/android-icon-monochrome.png',
       },
@@ -50,6 +53,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.SYSTEM_ALERT_WINDOW',
       ],
     },
+    ios: {
+      bundleIdentifier: env('APP_IOS_BUNDLE_ID') ?? DEFAULT_APP_ID,
+      buildNumber: String(Number.isFinite(versionCode) ? versionCode : 1),
+      supportsTablet: true,
+      config: {
+        // Only standard HTTPS, so App Store Connect does not ask on every upload.
+        usesNonExemptEncryption: false,
+      },
+    },
     web: {
       output: 'single',
       favicon: './assets/images/favicon.png',
@@ -59,9 +71,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#171721',
+          backgroundColor: PAINT,
           image: './assets/images/splash-icon.png',
-          imageWidth: 120,
+          imageWidth: 150,
         },
       ],
       'expo-sqlite',
@@ -96,6 +108,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'react-native-google-mobile-ads',
         {
           androidAppId: env('ADMOB_ANDROID_APP_ID') ?? ADMOB_SAMPLE_APP_ID,
+          iosAppId: env('ADMOB_IOS_APP_ID') ?? ADMOB_SAMPLE_APP_ID_IOS,
           // Keep the SDK quiet until UMP consent has been gathered.
           delayAppMeasurementInit: true,
           optimizeInitialization: true,
@@ -132,6 +145,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         interstitialUnitId: env('ADMOB_INTERSTITIAL_UNIT_ID') ?? '',
         rewardedUnitId: env('ADMOB_REWARDED_UNIT_ID') ?? '',
         usingSampleAppId: !env('ADMOB_ANDROID_APP_ID'),
+      },
+      adsIos: {
+        bannerUnitId: env('ADMOB_IOS_BANNER_UNIT_ID') ?? '',
+        interstitialUnitId: env('ADMOB_IOS_INTERSTITIAL_UNIT_ID') ?? '',
+        rewardedUnitId: env('ADMOB_IOS_REWARDED_UNIT_ID') ?? '',
+        usingSampleAppId: !env('ADMOB_IOS_APP_ID'),
       },
       privacyPolicyUrl: env('PRIVACY_POLICY_URL') ?? '',
       supportEmail: env('SUPPORT_EMAIL') ?? '',

@@ -1,14 +1,19 @@
-import { Inter_300Light, Inter_400Regular, Inter_500Medium, useFonts } from '@expo-google-fonts/inter';
+// Imported by weight: the package's main entry would bundle every weight and italic.
+import { Overpass_400Regular } from '@expo-google-fonts/overpass/400Regular';
+import { Overpass_600SemiBold } from '@expo-google-fonts/overpass/600SemiBold';
+import { Overpass_800ExtraBold } from '@expo-google-fonts/overpass/800ExtraBold';
+import { Overpass_900Black } from '@expo-google-fonts/overpass/900Black';
+import { useFonts } from 'expo-font';
 import { ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAppBootstrap } from '@/features/useAppBootstrap';
-import { Backdrop, EmptyState, Text, ToastHost, font, space, useColors, useIsDark } from '@/ui';
+import { EmptyState, Text, ToastHost, font, space, useColors, useIsDark } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -25,29 +30,32 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 function FatalScreen({ title, message, onRetry }: { title: string; message: string; onRetry: () => void }) {
+  const colors = useColors();
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: space.xl }}>
-      <Backdrop />
+    <ScrollView style={{ backgroundColor: colors.canvas }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
       <EmptyState
-        icon="alert-circle-outline"
+        scene="wrong"
         title={title}
-        body="Your saved trips and receipts are safe on this device. Try again, and restart the app if this keeps happening."
+        body="Your saved trips and receipts are safe on this phone. Try again, and restart the app if this keeps happening."
         actionLabel="Try again"
         onAction={onRetry}
       />
-      <Text variant="small" color="textMuted" align="center" selectable>
+      <Text variant="small" color="textMuted" selectable style={{ paddingHorizontal: space.md }}>
         {message}
       </Text>
-    </View>
+    </ScrollView>
   );
 }
+
+// These forms ask before discarding, so the iOS edge swipe must not close them silently.
+const FORM = { animation: 'slide_from_bottom', gestureEnabled: false } as const;
 
 export default function RootLayout() {
   const colors = useColors();
   const dark = useIsDark();
   const { boot, retry } = useAppBootstrap();
   // If the fonts fail to load the app still opens, in the system typeface.
-  const [fontsLoaded, fontError] = useFonts({ Inter_300Light, Inter_400Regular, Inter_500Medium });
+  const [fontsLoaded, fontError] = useFonts({ Overpass_400Regular, Overpass_600SemiBold, Overpass_800ExtraBold, Overpass_900Black });
   const fontsReady = fontsLoaded || fontError !== null;
   const waiting = boot.status === 'loading' || !fontsReady;
 
@@ -58,7 +66,7 @@ export default function RootLayout() {
   const navigationTheme = {
     dark,
     colors: {
-      primary: colors.primary,
+      primary: colors.text,
       background: colors.canvas,
       card: colors.canvas,
       text: colors.text,
@@ -67,9 +75,9 @@ export default function RootLayout() {
     },
     fonts: {
       regular: { fontFamily: font.regular, fontWeight: '400' as const },
-      medium: { fontFamily: font.medium, fontWeight: '500' as const },
-      bold: { fontFamily: font.medium, fontWeight: '500' as const },
-      heavy: { fontFamily: font.medium, fontWeight: '500' as const },
+      medium: { fontFamily: font.medium, fontWeight: '600' as const },
+      bold: { fontFamily: font.bold, fontWeight: '800' as const },
+      heavy: { fontFamily: font.heavy, fontWeight: '900' as const },
     },
   };
 
@@ -78,13 +86,17 @@ export default function RootLayout() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       {waiting ? (
         // The native splash screen is still covering this.
-        <View style={{ flex: 1, backgroundColor: colors.canvas }} />
+        <View style={{ flex: 1, backgroundColor: colors.primary }} />
       ) : boot.status === 'error' ? (
         <FatalScreen title="MileSnap could not open its data" message={boot.message} onRetry={retry} />
       ) : (
         <ThemeProvider value={navigationTheme}>
-          {/* Every page draws its own frosted header, so the navigator's is off. */}
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas }, animation: 'slide_from_right' }} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas }, animation: 'slide_from_right' }}>
+            <Stack.Screen name="trip/new" options={FORM} />
+            <Stack.Screen name="receipt/new" options={FORM} />
+            <Stack.Screen name="trip/[id]" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="receipt/[id]" options={{ gestureEnabled: false }} />
+          </Stack>
           <ToastHost />
         </ThemeProvider>
       )}

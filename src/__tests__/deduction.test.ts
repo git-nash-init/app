@@ -74,6 +74,12 @@ describe('Canada per-kilometre rate', () => {
     // 100 km at 73¢ + 100 km at 67¢
     expect(result.get(crossing.id)).toBe(7300 + 6700);
   });
+
+  it('uses the 2027 rates from 1 January 2027, starting the year at the higher tier', () => {
+    const before = trip('2026-12-31', 6000, 'km');
+    const after = trip('2027-01-01', 100, 'km');
+    expect(computeTripDeductions([before, after], CA).get(after.id)).toBe(7700);
+  });
 });
 
 describe('custom rate', () => {

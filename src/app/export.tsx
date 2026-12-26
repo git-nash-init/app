@@ -1,0 +1,216 @@
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { maybeShowInterstitial, spendExport, unlockExportPass, unlockSingleExport, type UnlockOutcome } from '@/ads/flows';
+import { ADS_FOR_EXPORT_PASS, canExport, EXPORT_PASS_HOURS, hasExportPass } from '@/ads/gating';
+import {
+  buildReport,
+  effectiveSchedule,
+  formatDate,
+  formatDistance,
+  formatMoney,
+  lastDayOf,
+  numberText,
+  reportPeriod,
+  todayIso,
+  type PeriodKind,
+} from '@/domain';
+import { exportReport, type ExportFormat } from '@/services/exporter';
+import { useDataStore } from '@/store/dataStore';
+import { useEntitlementsStore } from '@/store/entitlementsStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { Button, Card, Divider, FlowScreen, IconButton, Line, SceneArt, Segmented, Sheet, Text, celebrate, notify, space, toast, useColors } from '@/ui';
+
+export default function ExportScreen() {
+  const colors = useColors();
+  const settings = useSettingsStore((state) => state.settings);
+  const trips = useDataStore((state) => state.trips);
+  const receipts = useDataStore((state) => state.receipts);
+  const entitlements = useEntitlementsStore((state) => state.entitlements);
+
+  const [kind, setKind] = useState<PeriodKind>('month');
+  /** How many months or tax years back from the current one. */
+  const [offset, setOffset] = useState(0);
+  const [working, setWorking] = useState<ExportFormat | null>(null);
+  const [wanted, setWanted] = useState<ExportFormat | null>(null);
+  const [adProgress, setAdProgress] = useState<string | null>(null);
+  // Read once per mount: a pass expiring while the page is open is re-checked when exporting.
+  const [openedAt] = useState(() => Date.now());
+
+  const today = todayIso();
+  const period = useMemo(() => reportPeriod(kind, offset, today, effectiveSchedule(settings).taxYearStart), [kind, offset, today, settings]);
+  const report = useMemo(
+    () => buildReport(trips, receipts, settings, period.range, period.title, formatDate(today)),
+    [trips, receipts, settings, period, today]
+  );
+  const { summary } = report;
+  const isEmpty = report.trips.length === 0 && report.receipts.length === 0;
+  const money = (minor: number) => formatMoney(minor, settings.currency);
+
+  const passActive = hasExportPass(entitlements, openedAt);
+  const hoursLeft = Math.max(1, Math.ceil((entitlements.exportPassUntil - openedAt) / 3_600_000));
+  const status = passActive
+    ? `Unlimited exports for the next ${hoursLeft} ${hoursLeft === 1 ? 'hour' : 'hours'}.`
+    : entitlements.exportCredits > 0
+      ? `${entitlements.exportCredits} ${entitlements.exportCredits === 1 ? 'export' : 'exports'} unlocked.`
+      : 'Free with one short ad per report, or two ads for 24 hours of exports.';
+
+  /** `afterAd` is true when a rewarded ad was just watched, so no second full-screen ad follows. */
+  const runExport = async (format: ExportFormat, afterAd: boolean) => {
+    setWorking(format);
+    try {
+      await exportReport(report, format);
+      await spendExport();
+      celebrate(`${period.label} report ready.`);
+      if (!afterAd) maybeShowInterstitial('export_completed').catch(() => undefined);
+    } catch {
+      notify('Export failed', 'The report could not be created. Free up some storage and try again.');
+    } finally {
+      setWorking(null);
+    }
+  };
+
+  const requestExport = (format: ExportFormat) => {
+    if (working !== null) return;
+    if (canExport(useEntitlementsStore.getState().entitlements, Date.now())) {
+      runExport(format, false).catch(() => undefined);
+    } else {
+      setWanted(format);
+    }
+  };
+
+  const unlockThenExport = async (unlock: () => Promise<UnlockOutcome>) => {
+    if (!wanted) return;
+    const format = wanted;
+    setAdProgress('Loading ad…');
+    let outcome: UnlockOutcome;
+    try {
+      outcome = await unlock();
+    } finally {
+      setAdProgress(null);
+    }
+    if (outcome === 'dismissed') {
+      const kept = canExport(useEntitlementsStore.getState().entitlements, Date.now());
+      toast(kept ? 'Pass not completed. You earned one export.' : 'Ad closed early, so nothing was unlocked');
+      if (!kept) return;
+    } else if (outcome === 'unlocked-no-ad') {
+      toast('No ad available right now. This export is on us.');
+    }
+    setWanted(null);
+    await runExport(format, outcome !== 'unlocked-no-ad');
+  };
+
+  return (
+    <FlowScreen
+      title="Tax report"
+      hero={<SceneArt scene="city" ratio={2.3} />}
+      primary={{
+        label: 'Share PDF report',
+        icon: 'file-pdf-box',
+        onPress: () => requestExport('pdf'),
+        disabled: isEmpty || working !== null,
+        loading: working === 'pdf',
+        testID: 'export-pdf',
+      }}
+      secondary={{
+        label: 'Share CSV spreadsheet',
+        icon: 'file-delimited',
+        variant: 'outlined',
+        onPress: () => requestExport('csv'),
+        disabled: isEmpty || working !== null,
+        loading: working === 'csv',
+        testID: 'export-csv',
+      }}>
+      <Segmented<PeriodKind>
+        label="Report period"
+        value={kind}
+        onChange={(next) => {
+          setKind(next);
+          setOffset(0);
+        }}
+        options={[
+          { value: 'month', label: 'Month', testID: 'period-month' },
+          { value: 'year', label: 'Tax year', testID: 'period-year' },
+        ]}
+      />
+      <View style={styles.stepper}>
+        <IconButton icon="arrow-left" tone="surface" label="Previous period" onPress={() => setOffset(offset + 1)} testID="period-prev" />
+        <View style={styles.stepperText}>
+          <Text variant="title" align="center" testID="period-label">
+            {period.label}
+          </Text>
+          <Text variant="small" color="textMuted" align="center">
+            {formatDate(period.range.from, { year: false })} to {formatDate(lastDayOf(period.range))}
+          </Text>
+        </View>
+        <IconButton icon="arrow-right" tone="surface" label="Next period" onPress={() => setOffset(Math.max(0, offset - 1))} disabled={period.isLatest} testID="period-next" />
+      </View>
+
+      <Card style={styles.summary}>
+        {isEmpty ? (
+          <Text color="textMuted" testID="period-contents">
+            No trips or receipts in this period. Pick another one to export.
+          </Text>
+        ) : (
+          <>
+            <Line label={`Business trips (${summary.businessTripCount})`} value={formatDistance(summary.businessDistanceM, settings.distanceUnit)} />
+            <Line label="Mileage deduction" value={money(summary.mileageDeductionMinor)} testID="summary-mileage" />
+            <Line label={`Receipts (${summary.receiptCount})`} value={money(summary.receiptsTotalMinor)} />
+            {summary.receiptsByCategory.fuel > 0 ? (
+              <Line label="Less fuel, covered by the rate" value={money(-summary.receiptsByCategory.fuel)} />
+            ) : null}
+            <Divider />
+            <Line label="Total deductions" value={money(summary.deductibleTotalMinor)} strong testID="summary-total" />
+            <Line label={`Estimated saving at ${numberText(settings.taxRatePct)}%`} value={money(summary.estimatedSavingsMinor)} />
+          </>
+        )}
+      </Card>
+      {summary.otherCurrencyReceiptCount > 0 ? (
+        <Text variant="small" color="textMuted">
+          {summary.otherCurrencyReceiptCount} receipt(s) in another currency are listed but not totalled.
+        </Text>
+      ) : null}
+      <Text variant="small" color="textMuted" testID="export-status">
+        {status} The report is made on your phone and goes only where you share it. Estimates only, not tax advice.
+      </Text>
+
+      <Sheet visible={wanted !== null} onClose={() => (adProgress ? undefined : setWanted(null))} title="One ad, one report">
+        <Text color="textMuted">MileSnap is free and has no subscription. A short ad pays for each report.</Text>
+        <Button
+          label="Watch 1 ad for this report"
+          icon="play"
+          onPress={() => unlockThenExport(unlockSingleExport).catch(() => undefined)}
+          disabled={adProgress !== null}
+          testID="unlock-export-once"
+        />
+        <Button
+          label={`Watch ${ADS_FOR_EXPORT_PASS} ads for ${EXPORT_PASS_HOURS} hours`}
+          icon="fast-forward"
+          variant="dark"
+          onPress={() =>
+            unlockThenExport(() => unlockExportPass((watched, total) => setAdProgress(`Ad ${watched} of ${total} done`))).catch(() => undefined)
+          }
+          disabled={adProgress !== null}
+          testID="unlock-export-pass"
+        />
+        {adProgress ? (
+          <View style={styles.busy} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={colors.text} />
+            <Text variant="small" color="textMuted">
+              {adProgress}
+            </Text>
+          </View>
+        ) : (
+          <Button label="Not now" variant="text" onPress={() => setWanted(null)} />
+        )}
+      </Sheet>
+    </FlowScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  stepperText: { flex: 1 },
+  summary: { gap: space.sm },
+  busy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 48 },
+});

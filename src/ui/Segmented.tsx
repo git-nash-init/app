@@ -1,57 +1,62 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
-import { Glass } from './Glass';
 import { ScalePressable } from './Pressable';
 import { Text } from './Text';
-import { space, useColors } from './theme';
+import { radius, space, useColors } from './theme';
 
 export interface SegmentedProps<T extends string> {
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; testID?: string }[];
   value: T;
   onChange: (value: T) => void;
   label?: string;
 }
 
-/** Two or three choices in one glass capsule; the chosen one is a brighter pill inside it. */
+/** Two or three choices side by side; a block of road paint slides under the chosen one. */
 export function Segmented<T extends string>({ options, value, onChange, label }: SegmentedProps<T>) {
   const colors = useColors();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, options.findIndex((option) => option.value === value));
+  const slot = width / options.length;
+  const marker = useAnimatedStyle(() => ({
+    transform: [{ translateX: withSpring(index * slot, { stiffness: 380, damping: 34, mass: 0.7 }) }],
+  }));
+
   return (
-    <Glass tone="ghost" accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.track}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={[styles.track, { backgroundColor: colors.surfaceStrong }]}>
+      {width > 0 ? <Animated.View style={[styles.marker, { width: slot, backgroundColor: colors.primary }, marker]} /> : null}
       {options.map((option) => {
         const selected = option.value === value;
         return (
           <ScalePressable
             key={option.value}
             onPress={() => onChange(option.value)}
+            feedback="select"
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             accessibilityLabel={option.label}
-            pressedScale={0.98}
-            containerStyle={styles.flex}>
-            {selected ? (
-              <Glass tone="selected" style={styles.segment}>
-                <Text variant="smallStrong" numberOfLines={1}>
-                  {option.label}
-                </Text>
-              </Glass>
-            ) : (
-              <View style={[styles.segment, styles.idle]}>
-                <Text variant="small" numberOfLines={1} style={{ color: colors.textMuted }}>
-                  {option.label}
-                </Text>
-              </View>
-            )}
+            testID={option.testID}
+            pressedScale={0.96}
+            containerStyle={styles.flex}
+            style={styles.segment}>
+            <Text variant="smallStrong" numberOfLines={1} style={{ color: selected ? colors.onPrimary : colors.text }}>
+              {option.label}
+            </Text>
           </ScalePressable>
         );
       })}
-    </Glass>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: 4, gap: 4 },
+  track: { flexDirection: 'row', borderRadius: radius.cut, overflow: 'hidden' },
+  marker: { position: 'absolute', top: 0, bottom: 0, left: 0 },
   flex: { flex: 1 },
-  segment: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs },
-  // Same box as the glass pill (which has a 1dp edge), so labels do not shift when selected.
-  idle: { borderWidth: 1, borderColor: 'transparent' },
+  segment: { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs },
 });

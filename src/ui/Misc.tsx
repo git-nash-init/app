@@ -1,22 +1,20 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, type IconName } from './Button';
-import { Glass } from './Glass';
+import { SceneArt, type Scene } from './Art';
+import { Button } from './Button';
 import { Text } from './Text';
-import { radius, space, useColors } from './theme';
+import { space, useColors } from './theme';
 
 export function Divider({ inset = 0 }: { inset?: number }) {
   const colors = useColors();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline, marginLeft: inset }} />;
+  return <View style={{ height: 1, backgroundColor: colors.hairline, marginLeft: inset }} />;
 }
 
-/** Small uppercase eyebrow above a group (DESIGN.md "eyebrow-label"). */
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text variant="label" color="textMuted" accessibilityRole="header">
+      <Text variant="title" accessibilityRole="header" style={styles.shrink}>
         {title}
       </Text>
       {action}
@@ -25,53 +23,40 @@ export function SectionHeader({ title, action }: { title: string; action?: React
 }
 
 export interface EmptyStateProps {
-  icon: IconName;
+  scene?: Scene;
   title: string;
   body: string;
   actionLabel?: string;
   onAction?: () => void;
 }
 
-export function EmptyState({ icon, title, body, actionLabel, onAction }: EmptyStateProps) {
-  const colors = useColors();
+export function EmptyState({ scene = 'empty', title, body, actionLabel, onAction }: EmptyStateProps) {
   return (
     <View style={styles.empty}>
-      <Glass tone="selected" style={styles.emptyIcon}>
-        <MaterialCommunityIcons name={icon} size={30} color={colors.accent} />
-      </Glass>
-      <Text variant="title" align="center">
-        {title}
-      </Text>
-      <Text variant="small" color="textMuted" align="center" style={styles.emptyBody}>
-        {body}
-      </Text>
-      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} block={false} variant="tonal" style={styles.emptyAction} /> : null}
+      <SceneArt scene={scene} ratio={2} />
+      <View style={styles.emptyText}>
+        <Text variant="title">{title}</Text>
+        <Text variant="small" color="textMuted">
+          {body}
+        </Text>
+        {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} block={false} variant="dark" style={styles.emptyAction} /> : null}
+      </View>
     </View>
   );
 }
 
-export interface StatTileProps {
-  label: string;
-  value: string;
-  caption?: string;
-  icon: IconName;
-}
-
-export function StatTile({ label, value, caption, icon }: StatTileProps) {
-  const colors = useColors();
+/** One figure in a strip. The figure leads; the label explains it. */
+export function Stat({ label, value, caption }: { label: string; value: string; caption?: string }) {
   return (
-    <View style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.ghostEdge }]}>
-      <View style={styles.tileHead}>
-        <MaterialCommunityIcons name={icon} size={16} color={colors.accent} />
-        <Text variant="legal" color="textMuted" numberOfLines={1} style={styles.shrink}>
-          {label}
-        </Text>
-      </View>
+    <View style={styles.stat}>
       <Text variant="title" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
       </Text>
+      <Text variant="small" color="textMuted" numberOfLines={1}>
+        {label}
+      </Text>
       {caption ? (
-        <Text variant="legal" color="textMuted" numberOfLines={1}>
+        <Text variant="small" color="textFaint" numberOfLines={1}>
           {caption}
         </Text>
       ) : null}
@@ -79,7 +64,7 @@ export function StatTile({ label, value, caption, icon }: StatTileProps) {
   );
 }
 
-/** Thin capsule segments showing how far through a flow the page is. */
+/** Lane dashes showing how far through setup the page is; the ones already driven are painted. */
 export function StepProgress({ step, steps }: { step: number; steps: number }) {
   const colors = useColors();
   return (
@@ -90,20 +75,20 @@ export function StepProgress({ step, steps }: { step: number; steps: number }) {
       accessibilityLabel={`Step ${step} of ${steps}`}
       accessibilityValue={{ min: 1, max: steps, now: step }}>
       {Array.from({ length: steps }, (_, index) => (
-        <View key={index} style={[styles.progressBar, { backgroundColor: index < step ? colors.primary : colors.glassFill }]} />
+        <View key={index} style={[styles.dash, { backgroundColor: index < step ? colors.primary : colors.surfaceStrong }]} />
       ))}
     </View>
   );
 }
 
-/** A label and its value on one line; used in review pages and summaries. */
+/** A label and its value on one line; used in summaries. */
 export function Line({ label, value, strong, testID }: { label: string; value: string; strong?: boolean; testID?: string }) {
   return (
     <View style={styles.line}>
-      <Text variant={strong ? 'bodyStrong' : 'body'} color={strong ? 'text' : 'textMuted'} style={styles.lineLabel}>
+      <Text variant={strong ? 'bodyStrong' : 'body'} color={strong ? 'text' : 'textMuted'} style={styles.shrink}>
         {label}
       </Text>
-      <Text variant="bodyStrong" tabular testID={testID} style={styles.lineValue}>
+      <Text variant={strong ? 'title' : 'bodyStrong'} tabular testID={testID} style={styles.lineValue}>
         {value}
       </Text>
     </View>
@@ -111,17 +96,14 @@ export function Line({ label, value, strong, testID }: { label: string; value: s
 }
 
 const styles = StyleSheet.create({
-  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 24, marginTop: space.xs },
-  empty: { alignItems: 'center', paddingVertical: space.xl, paddingHorizontal: space.md, gap: space.xs },
-  emptyIcon: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs },
-  emptyBody: { maxWidth: 320 },
-  emptyAction: { alignSelf: 'center', marginTop: space.sm },
-  tile: { flex: 1, borderRadius: radius.lg, borderWidth: 1, padding: space.sm, gap: space.xxs, minWidth: 0 },
-  tileHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginTop: space.sm, gap: space.sm },
   shrink: { flexShrink: 1 },
-  progress: { flexDirection: 'row', gap: 6, flex: 1, alignItems: 'center' },
-  progressBar: { flex: 1, height: 4, borderRadius: 2 },
+  empty: { overflow: 'hidden' },
+  emptyText: { padding: space.md, gap: space.xxs },
+  emptyAction: { marginTop: space.sm },
+  stat: { flex: 1, minWidth: 0 },
+  progress: { flexDirection: 'row', gap: space.xs, flex: 1, alignItems: 'center' },
+  dash: { flex: 1, height: 7 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.md },
-  lineLabel: { flexShrink: 1 },
   lineValue: { flexShrink: 1, textAlign: 'right' },
 });

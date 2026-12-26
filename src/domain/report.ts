@@ -166,26 +166,26 @@ export function reportToHtml(report: ReportData): string {
 <style>
   @page { margin: 18mm 14mm; }
   * { box-sizing: border-box; }
-  body { font-family: Inter, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; color: #28253B; font-size: 11px; line-height: 1.45; margin: 0; }
-  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #5266EB; padding-bottom: 10px; margin-bottom: 16px; }
+  body { font-family: Overpass, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; color: #111111; font-size: 11px; line-height: 1.45; margin: 0; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 6px solid #FFED00; padding-bottom: 10px; margin-bottom: 16px; }
   h1 { font-size: 20px; font-weight: 500; margin: 0; letter-spacing: 0.1px; }
-  h2 { font-size: 11px; font-weight: 600; margin: 22px 0 8px; color: #3443B8; text-transform: uppercase; letter-spacing: 0.8px; }
-  .brand { font-weight: 600; color: #3443B8; font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase; }
-  .meta { color: #554E7B; text-align: right; }
+  h2 { font-size: 13px; font-weight: 800; margin: 22px 0 8px; color: #111111; }
+  .brand { font-weight: 800; color: #111111; font-size: 13px; }
+  .meta { color: #4A4A46; text-align: right; }
   .cards { display: flex; gap: 10px; }
-  .card { flex: 1; background: #F4F3FD; border: 1px solid #DCDAF5; border-radius: 12px; padding: 10px 12px; }
-  .card .label { color: #554E7B; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card { flex: 1; background: #F4F4F1; border-top: 4px solid #111111; padding: 10px 12px; }
+  .card .label { color: #4A4A46; font-size: 10px;  }
   .card .value { font-size: 17px; font-weight: 600; margin-top: 2px; }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #554E7B; border-bottom: 1px solid #A9A6C4; padding: 6px 6px; }
-  td { padding: 6px 6px; border-bottom: 1px solid #E6E5F3; vertical-align: top; }
+  th { text-align: left; font-size: 10px; font-weight: 600;  color: #4A4A46; border-bottom: 1px solid #111111; padding: 6px 6px; }
+  td { padding: 6px 6px; border-bottom: 1px solid #DCDCD6; vertical-align: top; }
   tr { page-break-inside: avoid; }
   .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  tfoot td { font-weight: 600; border-top: 1px solid #28253B; border-bottom: none; }
-  .note { color: #686387; font-size: 10px; }
-  .fine { color: #686387; font-size: 10px; margin-top: 8px; }
+  tfoot td { font-weight: 600; border-top: 1px solid #111111; border-bottom: none; }
+  .note { color: #666661; font-size: 10px; }
+  .fine { color: #666661; font-size: 10px; margin-top: 8px; }
   .narrow { width: 50%; }
-  .empty { color: #686387; padding: 10px 0; }
+  .empty { color: #666661; padding: 10px 0; }
 </style>
 </head>
 <body>

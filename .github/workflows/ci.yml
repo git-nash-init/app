@@ -70,12 +70,117 @@ jobs:
           path: milesnap-test.apk
           retention-days: 7
 
+  # Installs the release build on an emulator and uses it like a person would:
+  # setup, a typed trip, a GPS trip, a receipt, an export, a delete.
+  android-emulator:
+    name: Android emulator run
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-x86-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-x86-${{ runner.os }}-
+      - run: npm ci
+      - run: npx expo prebuild --platform android --clean --no-install
+      - name: Build for the emulator
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .maestro/run-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-emulator-run
+          path: maestro-out
+          retention-days: 7
+
+  ios:
+    name: iOS app
+    needs: checks
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --clean --no-install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install pods
+        working-directory: ios
+        run: pod install
+      # Not signed: signing needs an Apple account. Sideloading tools add their own signature.
+      - name: Build unsigned .ipa
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace MileSnap.xcworkspace -scheme MileSnap -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO \
+            build | tee ../xcodebuild.log | grep -E "error:|warning: unable|BUILD" || { tail -80 ../xcodebuild.log; exit 1; }
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MileSnap.app Payload/
+          zip -qry ../milesnap-test.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milesnap-test-ipa
+          path: milesnap-test.ipa
+          retention-days: 7
+      # ML Kit has no simulator build for Apple silicon, so this one runs as Intel code.
+      - name: Try the app in the iPhone simulator
+        continue-on-error: true
+        run: bash .maestro/run-ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator-run
+          path: maestro-out
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Replaces the rolling "test-build" pre-release, so the newest installable build is
   # always at the same address:
   # https://github.com/<owner>/<repo>/releases/download/test-build/milesnap-test.apk
-  publish-test-apk:
-    name: Publish test APK
-    needs: android-release
+  publish-test-build:
+    name: Publish test builds
+    needs: [android-release, android-emulator, ios]
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
@@ -87,18 +192,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: milesnap-test-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: milesnap-test-ipa
       - name: Replace the test-build pre-release
         run: |
           gh release delete test-build --cleanup-tag --yes || true
           {
-            echo "Installable build for testing on a phone. **Not the Google Play version.**"
+            echo "Installable builds for testing on a phone. **Not the store version.**"
             echo
+            echo "- **Android:** open milesnap-test.apk on the phone and install it."
+            echo "- **iPhone:** milesnap-test.ipa is unsigned, so it has to be installed with a sideloading tool. See section 6 of PUBLISH_GUIDE.md."
             echo "- Built from commit ${GITHUB_SHA} on $(date -u +%Y-%m-%d) (UTC)."
             echo "- Shows Google's test ads only."
-            echo "- Signed with a test key. Uninstall it before installing MileSnap from Google Play."
+            echo "- The APK is signed with a test key. Uninstall it before installing MileSnap from Google Play."
             echo "- Starts empty, with the setup pages."
           } > notes.md
-          gh release create test-build milesnap-test.apk \
+          gh release create test-build milesnap-test.apk milesnap-test.ipa \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "MileSnap test build" \

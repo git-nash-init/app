@@ -1,0 +1,156 @@
+# Uses the app the way a new user would. Runs on both platforms (see run-android.sh, run-ios.sh).
+appId: com.milesnap.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 60000
+- takeScreenshot: 01-welcome
+- tapOn:
+    id: onboarding-start
+- tapOn:
+    id: region-US
+- takeScreenshot: 02-region
+- tapOn:
+    id: onboarding-next
+- extendedWaitUntil:
+    visible:
+      id: onboarding-first-trip
+    timeout: 15000
+- takeScreenshot: 03-tax
+- tapOn:
+    id: onboarding-first-trip
+
+# A typed trip
+- extendedWaitUntil:
+    visible:
+      id: trip-distance
+    timeout: 15000
+- tapOn:
+    id: trip-distance
+- inputText: '24.5'
+- takeScreenshot: 04-trip-keyboard
+- tapOn:
+    id: trip-save
+- extendedWaitUntil:
+    visible: 'Trip saved.*'
+    timeout: 10000
+- takeScreenshot: 05-saved
+- extendedWaitUntil:
+    notVisible: 'Trip saved.*'
+    timeout: 10000
+- takeScreenshot: 06-dashboard
+
+# A trip measured by GPS
+- tapOn:
+    id: tab-mileage
+- takeScreenshot: 07-mileage
+- tapOn:
+    id: track-trip
+- extendedWaitUntil:
+    visible:
+      id: tracker-stop
+    timeout: 20000
+- travel:
+    points:
+      - 40.0000,-75.0000
+      - 40.0060,-75.0000
+      - 40.0060,-74.9930
+    speed: 22
+- takeScreenshot: 08-tracker
+- tapOn:
+    id: tracker-stop
+- extendedWaitUntil:
+    visible:
+      id: trip-save
+    timeout: 10000
+- takeScreenshot: 09-gps-trip
+- assertVisible: 'Measured by GPS.*'
+- tapOn:
+    id: trip-save
+- extendedWaitUntil:
+    visible: 'Trip saved.*'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: 'Trip saved.*'
+    timeout: 10000
+
+# A receipt
+- tapOn:
+    id: tab-receipts
+- takeScreenshot: 10-receipts
+- tapOn:
+    id: add-receipt-manual
+- extendedWaitUntil:
+    visible:
+      id: receipt-amount
+    timeout: 10000
+- tapOn:
+    id: receipt-amount
+- inputText: '42.80'
+- tapOn:
+    id: receipt-merchant
+- inputText: 'Northside Hardware'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: category-tools
+    direction: DOWN
+- tapOn:
+    id: category-tools
+- takeScreenshot: 11-receipt
+- tapOn:
+    id: receipt-save
+- extendedWaitUntil:
+    visible: 'Receipt saved.*'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: 'Receipt saved.*'
+    timeout: 10000
+- assertVisible: '.*Northside Hardware.*'
+
+# History, then delete the typed trip
+- tapOn:
+    id: tab-dashboard
+- tapOn:
+    id: open-history
+- extendedWaitUntil:
+    visible: '.*Northside Hardware.*'
+    timeout: 10000
+- takeScreenshot: 12-history
+- tapOn:
+    text: '.*24.5 mi.*'
+- extendedWaitUntil:
+    visible:
+      id: trip-delete
+    timeout: 10000
+- tapOn:
+    id: trip-delete
+- extendedWaitUntil:
+    visible: 'Delete this trip.*'
+    timeout: 10000
+- tapOn:
+    text: '(?i)^delete$'
+- extendedWaitUntil:
+    notVisible: '.*24.5 mi.*'
+    timeout: 10000
+- takeScreenshot: 13-deleted
+
+# Settings
+- tapOn:
+    id: flow-back
+- tapOn:
+    id: tab-settings
+- takeScreenshot: 14-settings
+- tapOn:
+    id: region-GB
+- scrollUntilVisible:
+    element:
+      id: current-rate
+    direction: DOWN
+- assertVisible: '.*0.55/mi.*'
+- takeScreenshot: 15-settings-uk

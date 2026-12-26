@@ -14,7 +14,7 @@ import {
   type ReceiptCategory,
 } from '@/domain';
 import { CATEGORY_ICON, ReceiptRow } from '@/features/activity';
-import { startReceiptFlow } from '@/features/receiptFlow';
+import { openReceiptForm } from '@/features/entry';
 import { importBatch, prepareDraft } from '@/features/scanFlow';
 import { captureReceipt, pickReceipts, type PickedImage } from '@/services/images';
 import { useDataStore } from '@/store/dataStore';
@@ -28,6 +28,7 @@ import {
   Divider,
   EmptyState,
   ROW_INSET,
+  SceneArt,
   Screen,
   SectionHeader,
   Sheet,
@@ -40,6 +41,8 @@ import {
 
 type Filter = 'all' | 'review' | ReceiptCategory;
 
+const PAGE = 30;
+
 /** What the user was doing when they ran out of free scans. */
 type Pending = { kind: 'camera' } | { kind: 'photos'; images: PickedImage[] };
 
@@ -49,6 +52,7 @@ export default function ReceiptsScreen() {
   const receipts = useDataStore((state) => state.receipts);
   const entitlements = useEntitlementsStore((state) => state.entitlements);
   const [filter, setFilter] = useState<Filter>('all');
+  const [limit, setLimit] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [adLoading, setAdLoading] = useState(false);
@@ -78,7 +82,7 @@ export default function ReceiptsScreen() {
     try {
       const draft = await prepareDraft(image, useOcr, settings.region);
       if (useOcr) await spendScans(1);
-      startReceiptFlow(draft);
+      openReceiptForm(draft);
     } catch {
       notify('Could not use that photo', 'Try taking the photo again, or add the receipt by hand.');
     } finally {
@@ -89,7 +93,7 @@ export default function ReceiptsScreen() {
   const runCamera = async (useOcr: boolean) => {
     const picked = await captureReceipt();
     if (picked.status === 'denied') {
-      notify('Camera access is off', 'Allow camera access for MileSnap in Android settings, or import a photo instead.');
+      notify('Camera access is off', "Allow camera access for MileSnap in your phone's settings, or import a photo instead.");
       return;
     }
     if (picked.status !== 'picked' || !picked.images[0]) return;
@@ -152,16 +156,24 @@ export default function ReceiptsScreen() {
     await resume(action, scansRemaining(useEntitlementsStore.getState().entitlements, todayIso()));
   };
 
+  // A long list is drawn a page at a time, so opening this tab stays quick with years of receipts.
+  const shown = visible.slice(0, limit);
+  const choose = (next: Filter) => {
+    setFilter(next);
+    setLimit(PAGE);
+  };
+
   const pendingCount = pending?.kind === 'photos' ? pending.images.length : 1;
 
   return (
     <Screen
       title="Receipts"
-      subtitle={`${formatMoney(monthTotal, settings.currency)} in ${formatMonthYear(today)}`}>
+      subtitle={`${formatMoney(monthTotal, settings.currency)} spent in ${formatMonthYear(today)}`}
+      hero={<SceneArt scene="receipts" ratio={1.9} />}>
       <View style={styles.actions}>
         <ActionCard
-          emphasis
-          icon="camera-outline"
+          tone="paint"
+          icon="camera"
           title="Scan a receipt"
           body="Take a photo and the details are read for you"
           onPress={onScan}
@@ -169,62 +181,50 @@ export default function ReceiptsScreen() {
           testID="scan-receipt"
         />
         <View style={styles.actionRow}>
-          <View style={styles.flex}>
-            <Button
-              label="Import"
-              icon="image-multiple-outline"
-              variant="tonal"
-              onPress={() => onImport().catch(() => undefined)}
-              disabled={busy !== null}
-              testID="import-receipts"
-            />
-          </View>
-          <View style={styles.flex}>
-            <Button
-              label="Type it in"
-              icon="pencil-outline"
-              variant="outlined"
-              onPress={() => startReceiptFlow(null)}
-              disabled={busy !== null}
-              testID="add-receipt-manual"
-            />
-          </View>
+          <Button
+            label="From photos"
+            icon="image-multiple"
+            variant="dark"
+            onPress={() => onImport().catch(() => undefined)}
+            disabled={busy !== null}
+            testID="import-receipts"
+            style={styles.flex}
+          />
+          <Button
+            label="Type it in"
+            icon="pencil"
+            variant="outlined"
+            onPress={() => openReceiptForm()}
+            disabled={busy !== null}
+            testID="add-receipt-manual"
+            style={styles.flex}
+          />
         </View>
         {busy ? (
           <View style={styles.busy} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.primary} />
-            <Text variant="small" color="textMuted">
-              {busy}
-            </Text>
+            <ActivityIndicator color={colors.text} />
+            <Text variant="bodyStrong">{busy}</Text>
           </View>
         ) : (
           <Text variant="small" color="textMuted" testID="scan-quota">
             {scansLeft > 0
-              ? `${scansLeft} ${scansLeft === 1 ? 'scan' : 'scans'} left today. Text is read on your phone, nothing is uploaded.`
-              : `You have used today's ${FREE_SCANS_PER_DAY} free scans. Watch a short ad for ${SCANS_PER_REWARD} more, or add receipts by hand.`}
+              ? `${scansLeft} ${scansLeft === 1 ? 'scan' : 'scans'} left today. Photos are read on your phone, nothing is uploaded.`
+              : `You have used today's ${FREE_SCANS_PER_DAY} free scans. Watch a short ad for ${SCANS_PER_REWARD} more, or type receipts in.`}
           </Text>
         )}
       </View>
 
       {receipts.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon="receipt-text-plus-outline"
-            title="No receipts yet"
-            body="Photograph a receipt and MileSnap reads the merchant, date and total for you."
-          />
+        <Card padded={false}>
+          <EmptyState title="No receipts yet" body="Photograph one and MileSnap reads the shop, date and total for you." />
         </Card>
       ) : (
         <>
+          <SectionHeader title={activeFilter === 'all' ? 'All receipts' : `${visible.length} ${visible.length === 1 ? 'receipt' : 'receipts'}`} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipScroll}>
-            <Chip label={`All (${receipts.length})`} selected={activeFilter === 'all'} onPress={() => setFilter('all')} />
+            <Chip label={`All (${receipts.length})`} selected={activeFilter === 'all'} onPress={() => choose('all')} />
             {reviewCount > 0 ? (
-              <Chip
-                label={`Needs review (${reviewCount})`}
-                icon="alert-circle-outline"
-                selected={activeFilter === 'review'}
-                onPress={() => setFilter('review')}
-              />
+              <Chip label={`To check (${reviewCount})`} icon="alert" selected={activeFilter === 'review'} onPress={() => choose('review')} />
             ) : null}
             {RECEIPT_CATEGORIES.map((category) => (
               <Chip
@@ -232,30 +232,29 @@ export default function ReceiptsScreen() {
                 label={CATEGORY_LABEL[category]}
                 icon={CATEGORY_ICON[category]}
                 selected={activeFilter === category}
-                onPress={() => setFilter(category)}
+                onPress={() => choose(category)}
               />
             ))}
           </ScrollView>
-
-          <SectionHeader title={`${visible.length} ${visible.length === 1 ? 'receipt' : 'receipts'}`} />
-          {visible.length === 0 ? (
-            <Card>
-              <EmptyState icon="filter-off-outline" title="Nothing in this category" body="Choose another filter to see your other receipts." />
-            </Card>
-          ) : (
-            <Card padded={false}>
-              {visible.map((receipt, index) => (
+          <Card padded={false}>
+            {visible.length === 0 ? (
+              <EmptyState title="Nothing in this category" body="Choose another filter to see your other receipts." />
+            ) : (
+              shown.map((receipt, index) => (
                 <Fragment key={receipt.id}>
                   {index > 0 ? <Divider inset={ROW_INSET} /> : null}
                   <ReceiptRow receipt={receipt} />
                 </Fragment>
-              ))}
-            </Card>
-          )}
+              ))
+            )}
+          </Card>
+          {visible.length > shown.length ? (
+            <Button label={`Show more (${visible.length - shown.length})`} variant="outlined" onPress={() => setLimit(limit + PAGE)} testID="receipts-more" />
+          ) : null}
         </>
       )}
 
-      <Sheet visible={pending !== null} onClose={() => setPending(null)} title="Out of free scans for today">
+      <Sheet visible={pending !== null} onClose={() => setPending(null)} title="Out of free scans">
         <Text color="textMuted">
           {pending?.kind === 'photos'
             ? `You picked ${pendingCount} photos and have ${scansLeft} free ${scansLeft === 1 ? 'scan' : 'scans'} left.`
@@ -263,8 +262,8 @@ export default function ReceiptsScreen() {
           Watch one short ad to add {SCANS_PER_REWARD} scans, or carry on and type the details yourself.
         </Text>
         <Button
-          label={`Watch ad for ${SCANS_PER_REWARD} more scans`}
-          icon="play-circle-outline"
+          label={`Watch 1 ad for ${SCANS_PER_REWARD} more`}
+          icon="play"
           onPress={() => watchAdForScans().catch(() => setAdLoading(false))}
           loading={adLoading}
           testID="unlock-scans"
@@ -277,7 +276,7 @@ export default function ReceiptsScreen() {
                 : 'Add photos without scanning'
               : 'Take photo without scanning'
           }
-          variant="tonal"
+          variant="dark"
           disabled={adLoading}
           onPress={() => {
             if (pending) resume(pending, scansLeft).catch(() => undefined);
@@ -290,10 +289,10 @@ export default function ReceiptsScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: space.sm },
-  actionRow: { flexDirection: 'row', gap: space.sm },
+  actions: { gap: space.xs },
+  actionRow: { flexDirection: 'row', gap: space.xs },
   flex: { flex: 1 },
-  busy: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  busy: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
   chipScroll: { marginHorizontal: -space.md, flexGrow: 0 },
-  chips: { paddingHorizontal: space.md, gap: space.xs, paddingVertical: space.xxs },
+  chips: { paddingHorizontal: space.md, gap: space.xs },
 });

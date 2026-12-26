@@ -42,6 +42,7 @@ export async function exportReport(report: ReportData, format: ExportFormat): Pr
   }
   await Sharing.shareAsync(target.uri, {
     mimeType: format === 'csv' ? 'text/csv' : 'application/pdf',
+    UTI: format === 'csv' ? 'public.comma-separated-values-text' : 'com.adobe.pdf',
     dialogTitle: `Share ${report.title}`,
   });
 }

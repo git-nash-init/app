@@ -1,68 +1,83 @@
-import { useEffect, useState } from 'react';
-import { Alert, Animated, Platform, StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
+import { haptic } from './haptics';
+import { Sign, signInk, type SignTone } from './Sign';
 import { Text } from './Text';
-import { radius, space, useColors } from './theme';
+import { space, useColors } from './theme';
 
 interface ToastState {
   message: string | null;
+  tone: SignTone;
   key: number;
-  show: (message: string) => void;
+  show: (message: string, tone: SignTone) => void;
   clear: () => void;
 }
 
 const useToastStore = create<ToastState>((set) => ({
   message: null,
+  tone: 'warning',
   key: 0,
-  show: (message) => set((state) => ({ message, key: state.key + 1 })),
+  show: (message, tone) => set((state) => ({ message, tone, key: state.key + 1 })),
   clear: () => set({ message: null }),
 }));
 
-/** Brief confirmation at the bottom of the screen ("Trip saved"). Callable from anywhere. */
+/** Brief notice on a yellow sign. Callable from anywhere. */
 export function toast(message: string): void {
-  useToastStore.getState().show(message);
+  useToastStore.getState().show(message, 'warning');
 }
 
+/** Something was saved: a green guide sign drops in from above. */
+export function celebrate(message: string): void {
+  haptic('success');
+  useToastStore.getState().show(message, 'guide');
+}
+
+const VISIBLE_MS = 2600;
+
+/** The overhead sign: it drops in on its gantry, swings once, and lifts away. */
 export function ToastHost() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { message, key, clear } = useToastStore();
-  const [progress] = useState(() => new Animated.Value(0));
+  const { message, tone, key, clear } = useToastStore();
+  const drop = useSharedValue(0);
+  const swing = useSharedValue(0);
 
   useEffect(() => {
     if (!message) return;
-    progress.setValue(0);
-    const animation = Animated.sequence([
-      Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: true }),
-      Animated.delay(2400),
-      Animated.timing(progress, { toValue: 0, duration: 220, useNativeDriver: true }),
-    ]);
-    animation.start(({ finished }) => {
-      if (finished) clear();
-    });
-    return () => animation.stop();
-  }, [message, key, progress, clear]);
+    drop.set(0);
+    drop.set(withSequence(withSpring(1, { stiffness: 210, damping: 17, mass: 0.9 }), withDelay(VISIBLE_MS - 700, withTiming(0, { duration: 220 }))));
+    swing.set(withSequence(withTiming(-2.2, { duration: 150 }), withSpring(0, { stiffness: 90, damping: 5, mass: 0.8 })));
+    const timer = setTimeout(clear, VISIBLE_MS + 300);
+    return () => clearTimeout(timer);
+  }, [message, key, clear, drop, swing]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: (drop.get() - 1) * 190 }, { rotate: `${swing.get()}deg` }],
+  }));
 
   if (!message) return null;
   return (
     <Animated.View
       pointerEvents="none"
       accessibilityLiveRegion="polite"
-      style={[
-        styles.toast,
-        {
-          backgroundColor: colors.barSolid,
-          borderColor: colors.barEdge,
-          bottom: insets.bottom + 112,
-          opacity: progress,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
-        },
-      ]}>
-      <Text variant="smallStrong" color="onBar" align="center">
-        {message}
-      </Text>
+      testID="toast"
+      style={[styles.host, { top: 0, transformOrigin: 'top center' }, style]}>
+      <View style={[styles.posts, { height: insets.top + space.md }]}>
+        <View style={styles.post} />
+        <View style={styles.post} />
+      </View>
+      {/* A saved entry gets a full-width sign, so it replaces whatever sign is on the page rather than half covering it. */}
+      <View style={tone === 'guide' ? styles.wide : null}>
+        <Sign tone={tone} style={[styles.sign, tone === 'guide' && styles.tall]}>
+          <Text variant={tone === 'guide' ? 'title' : 'bodyStrong'} align="center" style={{ color: signInk(tone, colors) }}>
+            {message}
+          </Text>
+        </Sign>
+      </View>
     </Animated.View>
   );
 }
@@ -76,6 +91,7 @@ export interface ConfirmOptions {
 
 /** Native confirmation dialog. Resolves true only when the confirm button is pressed. */
 export function confirm({ title, message, confirmLabel, destructive }: ConfirmOptions): Promise<boolean> {
+  if (destructive) haptic('warning');
   if (Platform.OS === 'web') {
     // Alert.alert is a no-op on web; the browser dialog keeps the dev preview usable.
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? false);
@@ -102,14 +118,10 @@ export function notify(title: string, message: string): void {
 }
 
 const styles = StyleSheet.create({
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    maxWidth: 360,
-    marginHorizontal: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-  },
+  host: { position: 'absolute', alignSelf: 'center', left: 0, right: 0, paddingHorizontal: space.md, alignItems: 'center' },
+  posts: { flexDirection: 'row', width: 150, justifyContent: 'space-between' },
+  post: { width: 6, height: '100%', backgroundColor: '#8C8C86' },
+  sign: { paddingVertical: space.sm, paddingHorizontal: space.lg },
+  wide: { width: '100%', maxWidth: 480 - space.md * 2 },
+  tall: { minHeight: 114, justifyContent: 'center' },
 });
