@@ -37,9 +37,8 @@ https://github.com/git-nash-init/app/releases/tag/test-build
 
 They are release builds that show Google's test ads and start empty. For testing only.
 
-**Android:** open
-https://github.com/git-nash-init/app/releases/download/test-build/milesnap-test.apk on the
-phone, open the downloaded file, allow installs from your browser when Android asks, then
+**Android:** open https://milesnap-rho.vercel.app/android on the phone (it always leads to the
+newest build), open the downloaded file, allow installs from your browser when Android asks, then
 tap **Install**. If Play Protect warns about an unknown developer, choose **Install
 anyway**. Uninstall it before installing MileSnap from Google Play, because the two are
 signed with different keys.

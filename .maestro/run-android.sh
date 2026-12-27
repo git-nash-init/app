@@ -53,6 +53,16 @@ if [ $status -eq 0 ]; then
     adb shell input swipe 540 700 540 1800 250
   done
   adb shell dumpsys gfxinfo $APP | sed -n '/Total frames/,/99th/p' | tee "$OUT/frames.txt"
+  # An ad may not push itself under a finger: its space has to be there, at full size, before it is.
+  adb shell am force-stop $APP
+  adb shell am start -W -n $APP/.MainActivity > /dev/null
+  for look in 1 2 3 4 5 6 7 8; do
+    adb exec-out screencap -p > "$OUT/15-ad-space-$look.png"
+    adb shell uiautomator dump /sdcard/page.xml > /dev/null 2>&1 &&
+      adb shell cat /sdcard/page.xml | grep -o 'resource-id="ad-slot"[^>]*bounds="[^"]*"' | grep -o '\[.*\]'
+  done | tee "$OUT/ad-space.txt"
+  echo "Places the ad's space was seen in: $(sort -u "$OUT/ad-space.txt" | wc -l)"
+  if [ "$(sort -u "$OUT/ad-space.txt" | wc -l)" -gt 1 ]; then echo "The page moved when the ad came."; status=1; fi
   run export-offline
   # Each part starts the app afresh, so one failure does not hide the next.
   for part in features features-trips features-clients features-reminders features-backup features-income features-loans; do run $part; done

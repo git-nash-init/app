@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/android", "destination": "https://github.com/git-nash-init/app/releases/download/test-build/milesnap-test.apk", "permanent": false },
+    { "source": "/iphone", "destination": "https://github.com/git-nash-init/app/releases/download/test-build/milesnap-test.ipa", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

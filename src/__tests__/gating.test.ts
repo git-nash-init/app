@@ -3,6 +3,7 @@ import {
   canExport,
   consumeExport,
   consumeScans,
+  expectedBannerHeight,
   FREE_SCANS_PER_DAY,
   grantBonusScans,
   grantExportCredit,
@@ -86,5 +87,18 @@ describe('interstitial frequency cap', () => {
     const s = { ...newSession(T0), interstitialsShown: 1, savedLogs: 8 };
     expect(shouldShowInterstitial(s, 'log_saved', warm)).toBe(false);
     expect(shouldShowInterstitial(s, 'export_completed', warm)).toBe(false);
+  });
+});
+
+describe('space kept for the banner', () => {
+  it('follows the format each phone gets', () => {
+    expect(expectedBannerHeight('android', 411, 914)).toBe(128);
+    expect(expectedBannerHeight('ios', 402, 874)).toBe(63);
+  });
+  it('stays within what the ads SDK allows', () => {
+    expect(expectedBannerHeight('android', 360, 480)).toBe(96);
+    expect(expectedBannerHeight('android', 800, 1280)).toBe(150);
+    expect(expectedBannerHeight('ios', 1024, 1366)).toBe(90);
+    expect(expectedBannerHeight('ios', 280, 653)).toBe(50);
   });
 });

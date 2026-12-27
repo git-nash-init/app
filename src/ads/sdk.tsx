@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 import mobileAds, {
   AdEventType,
   AdsConsent,
@@ -13,8 +13,11 @@ import mobileAds, {
 } from 'react-native-google-mobile-ads';
 
 import { adUnitIds } from './config';
+import { expectedBannerHeight } from './gating';
 import { useAdsStore } from './store';
 import type { RewardedResult } from './types';
+
+import { Text, useColors } from '@/ui';
 
 /**
  * Thin wrapper around the Google Mobile Ads SDK. `sdk.web.tsx` provides the same
@@ -33,6 +36,7 @@ export function initAds(): Promise<void> {
   if (useAdsStore.getState().ready) return Promise.resolve();
   initialising ??= run().finally(() => {
     initialising = null;
+    useAdsStore.getState().setStatus({ settled: true });
   });
   return initialising;
 }
@@ -221,25 +225,65 @@ export function showInterstitialIfLoaded(): Promise<boolean> {
   });
 }
 
+/** Taps on a banner count only once it has been on screen this long. */
+const TAP_DELAY_MS = 1000;
+/** What the last banner really measured. */
+let measuredHeight = 0;
+
 /**
- * Anchored adaptive banner. Renders nothing until consent is resolved, and collapses to
- * zero height if no ad fills, so it never leaves an empty box or covers content.
+ * Anchored adaptive banner. Its space is kept free from the moment the page opens, so an ad
+ * never appears under a finger that was reaching for a row. The space is given back when no
+ * ad will come (no consent, no connection), so it never stays behind as an empty box.
  */
 export function AdBanner() {
+  const colors = useColors();
   const ready = useAdsStore((state) => state.ready);
+  const settled = useAdsStore((state) => state.settled);
   const [failed, setFailed] = useState(false);
-  if (!ready || failed) return null;
+  const [loaded, setLoaded] = useState(false);
+  const [tappable, setTappable] = useState(false);
+  const [height, setHeight] = useState(() => {
+    const screen = Dimensions.get('screen');
+    return measuredHeight || expectedBannerHeight(Platform.OS, screen.width, screen.height);
+  });
+
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => setTappable(true), TAP_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [loaded]);
+
+  if (failed || (settled && !ready)) return null;
   return (
-    <View style={styles.banner} accessibilityLabel="Advertisement">
-      <BannerAd
-        unitId={adUnitIds.banner}
-        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-        onAdFailedToLoad={() => setFailed(true)}
-      />
+    <View
+      style={[styles.banner, { minHeight: height, backgroundColor: colors.surface }]}
+      pointerEvents={tappable ? 'auto' : 'none'}
+      accessibilityLabel="Advertisement"
+      testID="ad-slot">
+      {loaded ? null : (
+        <Text variant="small" color="textMuted" style={styles.waiting}>
+          Advertisement
+        </Text>
+      )}
+      {ready ? (
+        <BannerAd
+          unitId={adUnitIds.banner}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          onAdLoaded={(size) => {
+            measuredHeight = Math.round(size.height) || measuredHeight;
+            // Only ever taller: giving a few points back would move the page for nothing.
+            setHeight((current) => Math.max(current, measuredHeight));
+            setLoaded(true);
+          }}
+          // A later refresh that fails leaves the ad that is already there.
+          onAdFailedToLoad={() => setFailed(!loaded)}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { alignItems: 'center', width: '100%' },
+  banner: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  waiting: { position: 'absolute' },
 });

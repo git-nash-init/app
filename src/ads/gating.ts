@@ -14,6 +14,17 @@ export const MAX_INTERSTITIALS_PER_SESSION = 1;
 /** No full-screen ad in the first minute, so a cold start can never open with one. */
 export const INTERSTITIAL_WARMUP_MS = 60_000;
 
+/**
+ * How tall the banner will be, so its space can be kept free before it loads. The ads SDK does
+ * not tell in advance: Android gets the large anchored format (320 x 100), iPhone the standard
+ * one (320 x 50), each scaled to the screen's width and capped by its height.
+ */
+export function expectedBannerHeight(os: string, width: number, screenHeight: number): number {
+  const large = os === 'android';
+  const cap = large ? Math.min(150, screenHeight * 0.2) : Math.min(90, screenHeight * 0.15);
+  return Math.round(Math.max(50, Math.min(cap, (width * (large ? 100 : 50)) / 320)));
+}
+
 export interface Entitlements {
   /** Single-use exports earned from one rewarded ad each. */
   exportCredits: number;

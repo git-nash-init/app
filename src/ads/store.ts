@@ -11,6 +11,7 @@ interface AdsState extends AdsStatus {
 
 export const useAdsStore = create<AdsState>((set) => ({
   ready: false,
+  settled: false,
   privacyOptionsRequired: false,
   session: newSession(Date.now()),
   setStatus: (status) => set(status),

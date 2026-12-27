@@ -11,6 +11,12 @@ appId: com.milesnap.app
     timeout: 30000
 - tapOn:
     id: tab-dashboard
+# Nor may the space kept for one stay behind as an empty box.
+- extendedWaitUntil:
+    notVisible:
+      id: ad-slot
+    timeout: 60000
+- takeScreenshot: 15b-no-ad-space
 - scrollUntilVisible:
     element:
       id: open-export
