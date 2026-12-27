@@ -4,6 +4,10 @@ appId: com.milesnap.app
 ---
 - launchApp:
     stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: tab-mileage
+    timeout: 90000
 - repeat:
     times: 10
     commands:

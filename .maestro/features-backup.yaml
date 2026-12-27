@@ -1,0 +1,35 @@
+# The backup reaches the share sheet. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: open-backup
+    direction: DOWN
+- tapOn:
+    id: open-backup
+- takeScreenshot: 27-backup
+- tapOn:
+    id: backup-save
+- extendedWaitUntil:
+    visible: '.*(?i)milesnap-backup.*'
+    timeout: 30000
+- takeScreenshot: 28-backup-share
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'Close'
+- tapOn:
+    id: flow-back

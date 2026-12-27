@@ -26,6 +26,8 @@ xcrun simctl install "$DEVICE" ios/build-sim/Build/Products/Release-iphonesimula
 }
 status=0
 (cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-repeat" "$FLOWS/repeat-trips.yaml") || status=1
-(cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-features" "$FLOWS/features.yaml") || status=1
+for part in features features-trips features-clients features-reminders features-backup features-income; do
+  (cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-$part" "$FLOWS/$part.yaml") || status=1
+done
 bash "$FLOWS/contact-sheet.sh" "$OUT"
 exit $status

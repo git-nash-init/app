@@ -1,0 +1,41 @@
+# Income and the year. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- tapOn:
+    id: tab-dashboard
+- scrollUntilVisible:
+    element:
+      id: open-income
+    direction: DOWN
+- tapOn:
+    id: open-income
+- tapOn:
+    id: add-income
+- tapOn:
+    id: income-amount
+- inputText: '125000'
+- tapOn:
+    id: income-save
+- extendedWaitUntil:
+    visible:
+      id: set-aside
+    timeout: 15000
+- takeScreenshot: 29-income
+- tapOn:
+    id: flow-back
+- scrollUntilVisible:
+    element:
+      id: open-year
+    direction: DOWN
+- tapOn:
+    id: open-year
+- extendedWaitUntil:
+    visible:
+      id: year-label
+    timeout: 10000
+- takeScreenshot: 30-year

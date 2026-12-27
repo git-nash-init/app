@@ -1,0 +1,44 @@
+# A client, and what they owe. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: open-clients
+    direction: DOWN
+- tapOn:
+    id: open-clients
+- tapOn:
+    id: add-client
+- tapOn:
+    id: client-name
+- inputText: 'Acme'
+- tapOn:
+    id: client-rate
+- inputText: '14'
+- tapOn:
+    id: client-save
+- extendedWaitUntil:
+    visible:
+      id: client-Acme
+    timeout: 10000
+- tapOn:
+    id: client-Acme
+- tapOn:
+    id: client-report
+- extendedWaitUntil:
+    visible: 'Client claim'
+    timeout: 10000
+- takeScreenshot: 25-client-claim
+- tapOn:
+    id: flow-back
+- tapOn:
+    id: flow-close
+- tapOn:
+    id: flow-back

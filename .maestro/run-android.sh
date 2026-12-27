@@ -48,7 +48,11 @@ if [ $status -eq 0 ]; then
   done
   adb shell dumpsys gfxinfo $APP | sed -n '/Total frames/,/99th/p' | tee "$OUT/frames.txt"
   run export-offline
-  run features
+  # Each part starts the app afresh, so one failure does not hide the next.
+  for part in features features-trips features-clients features-reminders features-backup features-income; do run $part; done
+  # Switching reminders on has to leave alarms with the phone itself.
+  adb shell dumpsys alarm | grep "expo.modules.notifications" | sort | uniq -c | tee "$OUT/alarms.txt"
+  [ -s "$OUT/alarms.txt" ] || { echo "No reminder was scheduled."; status=1; }
   adb push "$FLOWS/fixtures/milesnap-backup-test.zip" /sdcard/Download/
   adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null || true
   run restore

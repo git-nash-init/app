@@ -1,0 +1,44 @@
+# A regular trip: keep it once, log it again with one tap. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- tapOn:
+    id: quick-trip
+- tapOn:
+    id: trip-distance
+- inputText: '12.4'
+- tapOn:
+    id: trip-from
+- inputText: 'Depot'
+- tapOn:
+    id: trip-to
+- inputText: 'Harbour'
+- scrollUntilVisible:
+    element:
+      id: trip-keep
+    direction: DOWN
+- tapOn:
+    id: trip-keep
+- tapOn:
+    id: trip-save
+- extendedWaitUntil:
+    visible:
+      id: tab-mileage
+    timeout: 15000
+- tapOn:
+    id: tab-mileage
+- scrollUntilVisible:
+    element:
+      id: log-regular-0
+    direction: DOWN
+- tapOn:
+    id: log-regular-0
+# The confirmation goes away by itself; the way back stays.
+- extendedWaitUntil:
+    visible: '.*Undo.*'
+    timeout: 10000
+- takeScreenshot: 24-one-tap

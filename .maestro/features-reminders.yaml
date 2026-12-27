@@ -1,0 +1,29 @@
+# Reminders. The iPhone asks on the first use; Android has already been answered by the test tool. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: open-reminders
+    direction: DOWN
+- tapOn:
+    id: open-reminders
+- tapOn:
+    id: reminders-on
+- tapOn:
+    text: 'Allow'
+    optional: true
+- extendedWaitUntil:
+    notVisible: 'Reminders are off'
+    timeout: 15000
+- assertVisible:
+    id: reminders-state
+- takeScreenshot: 26-reminders
+- tapOn:
+    id: flow-back
