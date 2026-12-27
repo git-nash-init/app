@@ -5,6 +5,16 @@ appId: com.milesnap.app
     clearState: true
     permissions:
       all: allow
+# The simulator build is made for Intel, and the Mac translates it on the first start. That once
+# took over a minute. Android and every later start keep the ordinary limit.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: onboarding-start
+          timeout: 240000
 - extendedWaitUntil:
     visible:
       id: onboarding-start

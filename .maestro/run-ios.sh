@@ -65,6 +65,8 @@ flow smoke || {
   status=1
   xcrun simctl io "$DEVICE" screenshot "$OUT/last-screen.png" || true
   find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
+  # The other parts need the setup pages done; without this they would all fail for one reason.
+  flow setup || true
 }
 flow repeat-trips || status=1
 for part in features features-trips features-clients features-reminders features-backup features-income features-loans features-due; do

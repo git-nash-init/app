@@ -1,0 +1,19 @@
+# Gets past the welcome page when the smoke test did not. Checks nothing itself.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: onboarding-skip|tab-dashboard
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: onboarding-skip
+    commands:
+      - tapOn:
+          id: onboarding-skip
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 30000
