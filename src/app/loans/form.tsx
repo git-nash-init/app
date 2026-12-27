@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { amountText, checkLoan, currencySymbol, isoToDate, suggestPeople, todayIso, toIsoDate, type IsoDate, type Loan, type LoanDirection } from '@/domain';
 import { leave, leaveAfterConfirm } from '@/features/navigation';
+import { RepaymentNotice } from '@/features/notifications';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Button, Chip, DateField, EmptyState, Field, FlowScreen, Segmented, Text, celebrate, confirm, haptic, notify, space, toast } from '@/ui';
@@ -139,6 +140,7 @@ function LoanForm({ loan }: { loan: Loan | null }) {
           <View style={styles.wrap}>
             <Chip label="No fixed day" icon="close" onPress={() => patch({ dueDate: null })} testID="loan-clear-due" />
           </View>
+          {values.dueDate > todayIso() ? <RepaymentNotice /> : null}
         </>
       )}
       {submitted && checked.date ? (

@@ -476,6 +476,7 @@ the two are signed with different keys and Android will not install one over the
 - [ ] Settings › Vehicles: add two odometer readings; the work share on the Dashboard follows them.
 - [ ] Keep a trip, then log it again with one tap on Log Mileage. **Undo** removes it.
 - [ ] Settings › Reminders: allow notifications, set a time two minutes ahead, lock the phone; the reminder arrives. Restart the phone; the next one still arrives.
+- [ ] Money owed: add an entry with a day to pay it back tomorrow and tap Notify me on repayment days; at 9:00 the notification arrives, and a tap opens Money owed.
 - [ ] Settings › Backup: save the file to Google Drive, delete everything, restore it: entries and photos are back.
 - [ ] Settings › Delete everything I logged empties the app.
 

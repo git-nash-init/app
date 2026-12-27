@@ -156,7 +156,7 @@ export default function DashboardScreen() {
               .filter(Boolean)
               .join(' · ') || (settings.region === 'IN' ? 'Udhaar you gave and took' : 'What you lent and borrowed')
           }
-          badge={owed.overdue > 0 ? `${owed.overdue} overdue` : undefined}
+          badge={owed.overdue > 0 ? `${owed.overdue} overdue` : owed.dueToday > 0 ? `${owed.dueToday} due today` : undefined}
           onPress={() => router.push('/loans')}
           chevron
           testID="open-loans"

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { decodeBackup, encodeBackup, mergeBackup } from '@/db/backup';
 import { MIGRATIONS } from '@/db/schema';
-import { checkLoan, checkRepayment, defaultSettings, loanStates, loanTotals, openLoans, openWith, suggestPeople } from '@/domain';
+import { checkLoan, checkRepayment, defaultSettings, dueNotices, loanStates, loanTotals, openLoans, openWith, suggestPeople } from '@/domain';
 import { aLoan, aRepayment } from '@/testing/builders';
 
 const TODAY = '2026-12-27';
@@ -28,7 +28,7 @@ describe('money owed', () => {
   });
 
   it('adds up both directions in the home currency only', () => {
-    expect(loanTotals(states, 'INR')).toEqual({ toGetMinor: 400000, toPayMinor: 80000, overdue: 1, otherCurrency: 1 });
+    expect(loanTotals(states, 'INR')).toEqual({ toGetMinor: 400000, toPayMinor: 80000, overdue: 1, dueToday: 1, otherCurrency: 1 });
   });
 
   it('lists what is due first, then the newest without a day', () => {
@@ -41,6 +41,35 @@ describe('money owed', () => {
 
   it('never shows less than nothing left, even if a restored backup overpays', () => {
     expect(loanStates([again], [aRepayment(again.id, 150000)], TODAY)[0]).toMatchObject({ leftMinor: 0, settled: true });
+  });
+
+  it('announces each coming day once, with what is still left', () => {
+    const day = '2027-01-05';
+    const list = [
+      ravi,
+      meera,
+      aLoan('Paid', 500, { dueDate: day }),
+      aLoan('Asha', 500000, { dueDate: day }),
+      aLoan('Sam', 9900, { dueDate: '2027-01-02', currency: 'USD' }),
+      ...['A', 'B', 'C'].map((name) => aLoan(name, 100, { dueDate: day, direction: 'borrowed' as const })),
+    ];
+    const notices = dueNotices(loanStates(list, [aRepayment(list[2].id, 500), aRepayment(list[3].id, 100000)], TODAY), TODAY);
+    expect(notices.map(({ date, title }) => [date, title])).toEqual([
+      [TODAY, 'You are due to pay Meera back today'],
+      ['2027-01-02', 'Sam is due to pay you back today'],
+      [day, '4 repayments are due today'],
+    ]);
+    expect(notices[0].body).toBe('₹800.00 is left to pay.');
+    expect(notices[2].body).toMatch(/^You owe C ₹1\.00\. .*And 1 more\.$/);
+    const asha = dueNotices(loanStates([list[3]], [aRepayment(list[3].id, 100000)], TODAY), TODAY);
+    expect(asha[0].body).toBe('₹4,000.00 is still owed to you.');
+  });
+
+  it('stays under the number of notifications an iPhone keeps', () => {
+    const many = Array.from({ length: 80 }, (_, index) => aLoan('X', 100, { dueDate: `2027-${String(1 + Math.floor(index / 28)).padStart(2, '0')}-${String(1 + (index % 28)).padStart(2, '0')}` }));
+    const notices = dueNotices(loanStates(many, [], TODAY), TODAY);
+    expect(notices).toHaveLength(50);
+    expect(notices[0].date).toBe('2027-01-01');
   });
 
   it('suggests names used before', () => {

@@ -3,6 +3,7 @@ import { Fragment, useMemo, useState } from 'react';
 
 import { formatDate, formatMoney, loanStates, loanTotals, openLoans, todayIso, type LoanDirection, type LoanState } from '@/domain';
 import { LOAN_ICON } from '@/features/activity';
+import { RepaymentNotice } from '@/features/notifications';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Button, Card, Divider, EmptyState, FlowScreen, ListRow, ROW_INSET, SectionHeader, Segmented, Sign, Stat, Text, space } from '@/ui';
@@ -10,7 +11,7 @@ import { Button, Card, Divider, EmptyState, FlowScreen, ListRow, ROW_INSET, Sect
 const PAGE = 40;
 
 function LoanRow({ state, testID }: { state: LoanState; testID: string }) {
-  const { loan, leftMinor, paidMinor, settled, overdue } = state;
+  const { loan, leftMinor, paidMinor, settled, overdue, dueToday } = state;
   const verb = loan.direction === 'lent' ? 'Lent' : 'Borrowed';
   const when = loan.dueDate && !settled ? `${verb} ${formatDate(loan.date, { year: false })}, due ${formatDate(loan.dueDate)}` : `${verb} ${formatDate(loan.date)}`;
   return (
@@ -19,7 +20,7 @@ function LoanRow({ state, testID }: { state: LoanState; testID: string }) {
       iconTone={!settled && loan.direction === 'lent' ? 'paint' : 'neutral'}
       title={loan.person}
       subtitle={!settled && paidMinor > 0 ? `${when}. ${formatMoney(paidMinor, loan.currency)} paid back` : when}
-      badge={overdue ? 'Overdue' : undefined}
+      badge={overdue ? 'Overdue' : dueToday ? 'Due today' : undefined}
       value={formatMoney(settled ? loan.amountMinor : leftMinor, loan.currency)}
       wrap
       onPress={() => router.push({ pathname: '/loans/[id]', params: { id: String(loan.id) } })}
@@ -89,6 +90,7 @@ export default function LoansScreen() {
             ))}
           </Card>
           {open.length > limit ? <Button label="Show more" variant="outlined" onPress={() => setLimit(limit + PAGE)} /> : null}
+          {open.some(({ loan }) => loan.dueDate !== null && loan.dueDate > today) ? <RepaymentNotice /> : null}
           {totals.otherCurrency > 0 ? (
             <Text variant="small" color="textMuted">
               Entries not in {currency} are listed but not added up.

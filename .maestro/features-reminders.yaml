@@ -20,7 +20,7 @@ appId: com.milesnap.app
     text: 'Allow'
     optional: true
 - extendedWaitUntil:
-    notVisible: 'Reminders are off'
+    notVisible: 'Trip reminders are off'
     timeout: 15000
 - assertVisible:
     id: reminders-state

@@ -8,7 +8,7 @@ import { useDataStore } from '@/store/dataStore';
 import { Button, Card, Chip, DateField, Divider, EmptyState, Field, FlowScreen, IconButton, Line, SectionHeader, Sign, Text, celebrate, confirm, haptic, notify, space, toast } from '@/ui';
 
 function Balance({ state }: { state: LoanState }) {
-  const { loan, leftMinor, settled, overdue } = state;
+  const { loan, leftMinor, settled, overdue, dueToday } = state;
   const money = (minor: number) => formatMoney(minor, loan.currency);
   const lent = loan.direction === 'lent';
   const tone = lent || settled ? 'guide' : 'warning';
@@ -22,7 +22,7 @@ function Balance({ state }: { state: LoanState }) {
         {money(settled ? loan.amountMinor : leftMinor)}
       </Text>
       <Text variant="small" color={ink}>
-        {settled ? 'All of it.' : overdue ? `Overdue since ${formatDate(loan.dueDate!)}.` : loan.dueDate ? `Due on ${formatDate(loan.dueDate)}.` : 'No day agreed to pay it back.'}
+        {settled ? 'All of it.' : overdue ? `Overdue since ${formatDate(loan.dueDate!)}.` : dueToday ? 'Due today.' : loan.dueDate ? `Due on ${formatDate(loan.dueDate)}.` : 'No day agreed to pay it back.'}
       </Text>
     </Sign>
   );

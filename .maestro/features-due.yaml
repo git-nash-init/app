@@ -1,0 +1,49 @@
+# Lends money until a day about a month ahead and asks to be notified then. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: open-loans
+    direction: DOWN
+- tapOn:
+    id: open-loans
+- tapOn:
+    id: add-loan
+- tapOn:
+    id: loan-amount
+- inputText: '700'
+- tapOn:
+    id: loan-person
+- inputText: 'Meera'
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: loan-set-due
+    direction: DOWN
+- tapOn:
+    id: loan-set-due
+- scrollUntilVisible:
+    element:
+      id: notify-repayments
+    direction: DOWN
+- tapOn:
+    id: notify-repayments
+- tapOn:
+    text: 'Allow'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: repayments-notified
+    timeout: 15000
+- takeScreenshot: 34-notify-me
+- tapOn:
+    id: loan-save
+- extendedWaitUntil:
+    visible:
+      id: loan-Meera
+    timeout: 15000

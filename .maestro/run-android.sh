@@ -56,6 +56,34 @@ if [ $status -eq 0 ]; then
   adb push "$FLOWS/fixtures/milesnap-backup-test.zip" /sdcard/Download/
   adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null || true
   run restore
+
+  # A repayment that is due has to be announced on its day. Last, because it moves the clock.
+  run features-due
+  if adb root > /dev/null 2>&1 && sleep 5 && adb wait-for-device; then
+    adb shell settings put global auto_time 0
+    adb shell input keyevent KEYCODE_HOME
+    # The app offers a day 30 days after the loan. Late that day, because Android may hold it back a while.
+    day=$(date -u -d "@$(($(adb shell date +%s | tr -d '\r') + 30 * 86400))" +%m%d)
+    year=$(date -u -d "@$(($(adb shell date +%s | tr -d '\r') + 30 * 86400))" +%Y)
+    adb shell date "${day}2100${year}.00"
+    shown=""
+    for _ in $(seq 1 24); do
+      shown=$(adb shell dumpsys notification --noredact | grep -m1 "Meera is due to pay you back today")
+      [ -n "$shown" ] && break
+      sleep 5
+    done
+    echo "Clock: $(adb shell date). Notification: ${shown:-none}"
+    if [ -n "$shown" ]; then
+      adb shell cmd statusbar expand-notifications
+      run due-tapped
+    else
+      echo "The repayment was not announced."
+      adb shell dumpsys alarm | grep -A6 "expo.modules.notifications" | head -40
+      status=1
+    fi
+  else
+    echo "Not checked: this emulator does not let the clock be moved."
+  fi
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"

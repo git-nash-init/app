@@ -7,7 +7,7 @@ import { useAdsStore } from '@/ads/store';
 import { appConfig } from '@/config';
 import { seedSampleData } from '@/db/seed';
 import { CurrencyAndUnits, RateSettings, RegionPicker, TaxRatePicker } from '@/features/setup';
-import { describeReminders } from '@/domain';
+import { summariseReminders } from '@/domain';
 import { usesTwelveHours } from '@/services/reminders';
 import { useDataStore } from '@/store/dataStore';
 import { useRemindersStore } from '@/store/remindersStore';
@@ -98,7 +98,7 @@ export default function SettingsScreen() {
         <ListRow
           icon="bell"
           title="Reminders"
-          subtitle={describeReminders(reminders, usesTwelveHours())}
+          subtitle={summariseReminders(reminders, usesTwelveHours())}
           onPress={() => router.push('/reminders')}
           chevron
           testID="open-reminders"

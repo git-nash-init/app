@@ -1,0 +1,13 @@
+# The notification of a repayment is in the shade: a tap has to open Money owed.
+appId: com.milesnap.app
+---
+- extendedWaitUntil:
+    visible: '.*Meera is due to pay you back today.*'
+    timeout: 15000
+- takeScreenshot: 35-due-notification
+- tapOn: '.*Meera is due to pay you back today.*'
+- extendedWaitUntil:
+    visible:
+      id: loan-Meera
+    timeout: 60000
+- takeScreenshot: 36-due-opened

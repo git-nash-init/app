@@ -104,7 +104,7 @@ describe('year against year', () => {
 
 describe('reminders', () => {
   it('writes the schedule the way people say it', () => {
-    const at = { enabled: true, hour: 18, minute: 5 };
+    const at = { enabled: true, repayments: false, hour: 18, minute: 5 };
     expect(describeReminders({ ...at, days: [2, 3, 4, 5, 6] }, false)).toBe('Weekdays at 18:05');
     expect(describeReminders({ ...at, days: [1, 2, 3, 4, 5, 6, 7] }, true)).toBe('Every day at 6:05 pm');
     expect(describeReminders({ ...at, days: [5, 2] }, false)).toBe('Mon and Thu at 18:05');

@@ -24,7 +24,7 @@ contractors. Android and iOS app built with Expo (React Native) and TypeScript.
 | Dashboard | Business distance, mileage deduction, receipt expenses and estimated tax savings for the month or tax year. |
 | History | Search, filter by type and period, tap to edit or delete. |
 | Export | One screen: period, totals, PDF or CSV. Shared through the phone's share sheet. |
-| Reminders | Local notifications on chosen days. Off by default, no push service. |
+| Reminders | Local notifications on chosen days to log trips, and at 9:00 on the day a repayment is due. Each is off by default, no push service. |
 | Backup | One zip with all data and photos through the share sheet. Restoring adds what is missing and overwrites nothing. Never behind an ad. |
 | Ads | AdMob banner on Dashboard and History, rewarded ads for exports and extra scans, one capped interstitial per session, Google UMP consent before any ad loads. |
 

@@ -13,6 +13,7 @@ export interface LoanState {
   settled: boolean;
   /** Past the agreed day and not all paid back. The day itself is still on time. */
   overdue: boolean;
+  dueToday: boolean;
 }
 
 export function loanStates(loans: readonly Loan[], payments: readonly LoanPayment[], today: IsoDate): LoanState[] {
@@ -21,7 +22,8 @@ export function loanStates(loans: readonly Loan[], payments: readonly LoanPaymen
   return loans.map((loan) => {
     const paidMinor = paid.get(loan.id) ?? 0;
     const leftMinor = Math.max(0, loan.amountMinor - paidMinor);
-    return { loan, paidMinor, leftMinor, settled: leftMinor === 0, overdue: leftMinor > 0 && loan.dueDate !== null && loan.dueDate < today };
+    const settled = leftMinor === 0;
+    return { loan, paidMinor, leftMinor, settled, overdue: !settled && loan.dueDate !== null && loan.dueDate < today, dueToday: !settled && loan.dueDate === today };
   });
 }
 
@@ -40,20 +42,52 @@ export interface LoanTotals {
   toGetMinor: number;
   toPayMinor: number;
   overdue: number;
+  dueToday: number;
   /** Open loans in another currency, which are not part of the sums. */
   otherCurrency: number;
 }
 
 export function loanTotals(states: readonly LoanState[], currency: CurrencyCode): LoanTotals {
-  const totals: LoanTotals = { toGetMinor: 0, toPayMinor: 0, overdue: 0, otherCurrency: 0 };
-  for (const { loan, leftMinor, settled, overdue } of states) {
+  const totals: LoanTotals = { toGetMinor: 0, toPayMinor: 0, overdue: 0, dueToday: 0, otherCurrency: 0 };
+  for (const { loan, leftMinor, settled, overdue, dueToday } of states) {
     if (settled) continue;
     if (overdue) totals.overdue++;
+    if (dueToday) totals.dueToday++;
     if (loan.currency !== currency) totals.otherCurrency++;
     else if (loan.direction === 'lent') totals.toGetMinor += leftMinor;
     else totals.toPayMinor += leftMinor;
   }
   return totals;
+}
+
+export interface DueNotice {
+  date: IsoDate;
+  title: string;
+  body: string;
+}
+
+/** An iPhone keeps at most 64 notifications waiting; the weekly reminders need seven of them. */
+const MAX_NOTICES = 50;
+
+/** One notification for each day from today on which something is due, soonest first. */
+export function dueNotices(states: readonly LoanState[], today: IsoDate): DueNotice[] {
+  const days = new Map<IsoDate, LoanState[]>();
+  for (const state of openLoans(states)) {
+    const { dueDate } = state.loan;
+    if (dueDate !== null && dueDate >= today) days.set(dueDate, [...(days.get(dueDate) ?? []), state]);
+  }
+  return [...days].slice(0, MAX_NOTICES).map(([date, due]) => {
+    const left = ({ loan, leftMinor }: LoanState) => formatMoney(leftMinor, loan.currency);
+    if (due.length === 1) {
+      const { loan } = due[0];
+      return loan.direction === 'lent'
+        ? { date, title: `${loan.person} is due to pay you back today`, body: `${left(due[0])} is still owed to you.` }
+        : { date, title: `You are due to pay ${loan.person} back today`, body: `${left(due[0])} is left to pay.` };
+    }
+    const lines = due.slice(0, 3).map((state) => (state.loan.direction === 'lent' ? `${state.loan.person} owes you ${left(state)}.` : `You owe ${state.loan.person} ${left(state)}.`));
+    if (due.length > 3) lines.push(`And ${due.length - 3} more.`);
+    return { date, title: `${due.length} repayments are due today`, body: lines.join(' ') };
+  });
 }
 
 const samePerson = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

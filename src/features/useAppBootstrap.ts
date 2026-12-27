@@ -1,8 +1,10 @@
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { initAds } from '@/ads/sdk';
 import { seedSampleData } from '@/db/seed';
+import { onRepaymentTap } from '@/services/reminders';
 import { useDataStore } from '@/store/dataStore';
 import { useEntitlementsStore } from '@/store/entitlementsStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
@@ -55,10 +57,21 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
 
   // After the app is shown, and never in its way.
   useEffect(() => {
-    if (boot.status === 'ready') useRemindersStore.getState().rearm().catch(() => undefined);
+    if (boot.status !== 'ready') return;
+    const { rearm } = useRemindersStore.getState();
+    rearm().catch(() => undefined);
+    // Repaid, changed, deleted or restored: the notifications have to follow.
+    return useDataStore.subscribe((now, before) => {
+      const changed = now.loans !== before.loans || now.loanPayments !== before.loanPayments;
+      if (changed && useRemindersStore.getState().reminders.repayments) rearm().catch(() => undefined);
+    });
   }, [boot.status]);
 
   const onboarded = useOnboardingStore((state) => state.done);
+  useEffect(() => {
+    if (boot.status === 'ready' && onboarded) return onRepaymentTap(() => router.push('/loans'));
+  }, [boot.status, onboarded]);
+
   useEffect(() => {
     if (boot.status !== 'ready' || !onboarded) return;
     initAds().catch(() => undefined);
