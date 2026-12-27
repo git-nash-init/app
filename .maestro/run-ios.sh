@@ -18,16 +18,27 @@ DEVICE=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep
 xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl install "$DEVICE" ios/build-sim/Build/Products/Release-iphonesimulator/MileSnap.app
-(cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || {
+# The simulator is slow to accept the test tool now and then; that says nothing about the app.
+flow() {
+  local log="$OUT/$1.log" try result
+  for try in 1 2; do
+    result=0
+    (cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-$1" "$FLOWS/$1.yaml") 2>&1 | tee "$log" || result=1
+    if [ "$result" = 0 ] || ! grep -q "iOS driver not ready" "$log"; then return "$result"; fi
+    echo "The test tool did not start; trying once more."
+  done
+  return 1
+}
+flow smoke || {
   xcrun simctl io "$DEVICE" screenshot "$OUT/last-screen.png" || true
   bash "$FLOWS/contact-sheet.sh" "$OUT"
   find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
   exit 1
 }
 status=0
-(cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-repeat" "$FLOWS/repeat-trips.yaml") || status=1
+flow repeat-trips || status=1
 for part in features features-trips features-clients features-reminders features-backup features-income; do
-  (cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-$part" "$FLOWS/$part.yaml") || status=1
+  flow "$part" || status=1
 done
 bash "$FLOWS/contact-sheet.sh" "$OUT"
 exit $status

@@ -53,6 +53,11 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
     };
   }, [attempt]);
 
+  // After the app is shown, and never in its way.
+  useEffect(() => {
+    if (boot.status === 'ready') useRemindersStore.getState().rearm().catch(() => undefined);
+  }, [boot.status]);
+
   const onboarded = useOnboardingStore((state) => state.done);
   useEffect(() => {
     if (boot.status !== 'ready' || !onboarded) return;

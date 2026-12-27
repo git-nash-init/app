@@ -42,7 +42,7 @@ export default function RegularScreen() {
       <Text variant="small" color="textMuted">
         Offered first when you fill in From and To. Places you have already used are offered too.
       </Text>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="Home, office, warehouse" maxLength={80} error={known ? 'Already in the list' : null} onSubmitEditing={() => add().catch(() => undefined)} testID="place-name" />
+      <Field name label="Name" value={name} onChangeText={setName} placeholder="Home, office, warehouse" maxLength={80} error={known ? 'Already in the list' : null} onSubmitEditing={() => add().catch(() => undefined)} testID="place-name" />
       <Button label="Add place" icon="plus" variant="dark" onPress={() => add().catch(() => undefined)} disabled={!name.trim() || known} testID="place-add" />
       {places.length > 0 ? (
         <Card padded={false}>

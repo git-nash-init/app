@@ -21,6 +21,10 @@ appId: com.milesnap.app
 - takeScreenshot: 20-india-settings
 - tapOn:
     id: open-vehicles
+- extendedWaitUntil:
+    visible:
+      id: add-vehicle
+    timeout: 20000
 - tapOn:
     id: add-vehicle
 - tapOn:

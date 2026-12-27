@@ -83,7 +83,7 @@ function ClientForm({ client }: { client: Client | null }) {
           ? { label: 'Remove client', icon: 'trash-can-outline', variant: 'danger', onPress: () => remove().catch(() => undefined), testID: 'client-remove' }
           : undefined
       }>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="Client or job" maxLength={60} autoCapitalize="words" autoFocus={!client} error={submitted ? nameError : null} testID="client-name" />
+      <Field name label="Name" value={name} onChangeText={setName} placeholder="Client or job" maxLength={60} autoFocus={!client} error={submitted ? nameError : null} testID="client-name" />
       <Field
         label={`What they pay per ${perUnit} (optional)`}
         value={rateText}

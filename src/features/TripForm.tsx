@@ -194,10 +194,10 @@ export function TripForm({ trip, measured = null, copy = null, onSave, onDelete 
       />
       <View style={styles.pair}>
         <View style={styles.flex}>
-          <Field label="From" value={values.from} onChangeText={(from) => patch({ from })} onFocus={() => setEnd('from')} placeholder="Home" maxLength={80} testID="trip-from" />
+          <Field name label="From" value={values.from} onChangeText={(from) => patch({ from })} onFocus={() => setEnd('from')} placeholder="Home" maxLength={80} testID="trip-from" />
         </View>
         <View style={styles.flex}>
-          <Field label="To" value={values.to} onChangeText={(to) => patch({ to })} onFocus={() => setEnd('to')} placeholder="Client" maxLength={80} testID="trip-to" />
+          <Field name label="To" value={values.to} onChangeText={(to) => patch({ to })} onFocus={() => setEnd('to')} placeholder="Client" maxLength={80} testID="trip-to" />
         </View>
       </View>
       {end && suggestions.length > 0 ? (

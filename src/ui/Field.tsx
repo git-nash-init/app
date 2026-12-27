@@ -16,10 +16,14 @@ export interface FieldProps extends Omit<TextInputProps, 'style'> {
   right?: ReactNode;
   /** Oversized numerals, for the one figure a page is about (distance, total). */
   large?: boolean;
+  /** A person, shop or place. Autocorrect would change it, and on the iPhone it can lose letters while typing fast. */
+  name?: boolean;
 }
 
+const AS_NAME = { autoCapitalize: 'words', autoCorrect: false, spellCheck: false } as const;
+
 /** Text field with a persistent label above it, so the label never disappears while typing. */
-export function Field({ label, error, helper, prefix, suffix, right, large, onFocus, onBlur, multiline, ...rest }: FieldProps) {
+export function Field({ label, error, helper, prefix, suffix, right, large, name, onFocus, onBlur, multiline, ...rest }: FieldProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.text : colors.inputEdge;
@@ -59,6 +63,7 @@ export function Field({ label, error, helper, prefix, suffix, right, large, onFo
             multiline ? styles.inputMultiline : null,
             WEB_NO_OUTLINE,
           ]}
+          {...(name ? AS_NAME : null)}
           {...rest}
         />
         {suffix ? (

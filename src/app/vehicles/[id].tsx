@@ -223,12 +223,12 @@ function VehicleForm({ vehicle }: { vehicle: Vehicle | null }) {
         </View>
       </View>
       <Field
+        name
         label="Name (optional)"
         value={values.name}
         onChangeText={(next) => patch({ name: next })}
         placeholder={VEHICLE_LABEL[values.kind]}
         maxLength={30}
-        autoCapitalize="words"
         testID="vehicle-name"
       />
       {settings.rateMode === 'actual' ? null : (

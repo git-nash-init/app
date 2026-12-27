@@ -162,12 +162,12 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
         testID="receipt-amount"
       />
       <Field
+        name
         label="Paid to"
         value={values.merchant}
         onChangeText={(merchant) => patch({ merchant })}
         placeholder="Shop or supplier"
         maxLength={80}
-        autoCapitalize="words"
         error={submitted ? merchantError : null}
         testID="receipt-merchant"
       />

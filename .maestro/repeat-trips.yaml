@@ -1,64 +1,71 @@
-# Starts, stops and types ten times in a row, because taps and typing were lost now and then in the
-# iPhone simulator. Counts problems instead of stopping at the first: look for "LOST" in the log.
+# Records, names and saves twelve trips, because taps and typing were lost now and then in the iPhone
+# simulator. Checks the name in the log, not in the field: the field once looked right when the saved
+# name was not. Counts problems instead of stopping at the first: look for "LOST" in the output.
+# Four starts of three trips, so the full-screen ad after every fourth save stays out of the way.
 appId: com.milesnap.app
 ---
-- launchApp:
-    stopApp: true
-- extendedWaitUntil:
-    visible:
-      id: tab-mileage
-    timeout: 90000
+- evalScript: ${output.count = 0}
 - repeat:
-    times: 10
+    times: 4
     commands:
-      - tapOn:
-          id: tab-mileage
-      - tapOn:
-          id: track-trip
-      - extendedWaitUntil:
-          visible:
-            id: tracker-stop
-          timeout: 20000
-      - travel:
-          points:
-            - 40.0000,-75.0000
-            - 40.0020,-75.0000
-          speed: 45
-      - tapOn:
-          id: tracker-stop
-      - extendedWaitUntil:
-          visible:
-            id: trip-save
-          timeout: 6000
-          optional: true
-          label: 'LOST TAP on Stop and save'
-      - runFlow:
-          when:
-            visible:
-              id: tracker-stop
-          commands:
-            - takeScreenshot: lost-tap
-            - tapOn:
-                id: tracker-stop
-      - extendedWaitUntil:
-          visible:
-            id: trip-save
-          timeout: 10000
-      - tapOn:
-          id: trip-from
-      - inputText: 'Home office'
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - assertVisible:
-          text: '(?s).*Home office.*'
-          optional: true
-          label: 'LOST TEXT in From'
-      - tapOn:
-          id: flow-close
-      - tapOn:
-          text: '^Discard$'
-          optional: true
+      - launchApp:
+          stopApp: true
       - extendedWaitUntil:
           visible:
             id: tab-mileage
-          timeout: 10000
+          timeout: 90000
+      - repeat:
+          times: 3
+          commands:
+            - evalScript: ${output.place = ['Home office', 'River depot', 'North market', 'Station road', 'Green valley', 'Lake school', 'Forest office', 'Bridge street', 'Garden centre', 'Tower block', 'Harbour office', 'Castle square'][output.count]; output.count = output.count + 1}
+            - tapOn:
+                id: tab-mileage
+            - tapOn:
+                id: track-trip
+            - extendedWaitUntil:
+                visible:
+                  id: tracker-stop
+                timeout: 20000
+            - travel:
+                points:
+                  - 40.0000,-75.0000
+                  - 40.0020,-75.0000
+                speed: 45
+            - tapOn:
+                id: tracker-stop
+            - extendedWaitUntil:
+                visible:
+                  id: trip-save
+                timeout: 6000
+                optional: true
+                label: 'LOST TAP on Stop and save'
+            - runFlow:
+                when:
+                  visible:
+                    id: tracker-stop
+                commands:
+                  - takeScreenshot: lost-tap
+                  - tapOn:
+                      id: tracker-stop
+            - extendedWaitUntil:
+                visible:
+                  id: trip-save
+                timeout: 10000
+            - tapOn:
+                id: trip-from
+            - inputText: ${output.place}
+            - waitForAnimationToEnd:
+                timeout: 4000
+            - tapOn:
+                id: trip-save
+            - extendedWaitUntil:
+                visible:
+                  id: track-trip
+                timeout: 15000
+            - scrollUntilVisible:
+                element: ${'(?s).*' + output.place + '.*'}
+                direction: DOWN
+                timeout: 8000
+                optional: true
+                label: ${'LOST TEXT in ' + output.place}
+- takeScreenshot: 16-twelve-trips

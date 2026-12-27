@@ -77,7 +77,7 @@ function IncomeForm({ income }: { income: Income | null }) {
         error={submitted ? error : null}
         testID="income-amount"
       />
-      <Field label="From (optional)" value={values.source} onChangeText={(source) => patch({ source })} placeholder="Client, app or platform" maxLength={80} autoCapitalize="words" testID="income-source" />
+      <Field name label="From (optional)" value={values.source} onChangeText={(source) => patch({ source })} placeholder="Client, app or platform" maxLength={80} testID="income-source" />
       <ClientPicker value={values.clientId} onChange={(clientId) => patch({ clientId })} />
       <DateField label="Received on" value={values.date} onChange={(date) => patch({ date })} />
       <Field label="Notes (optional)" value={values.notes} onChangeText={(notes) => patch({ notes })} placeholder="Invoice number or job" maxLength={200} multiline testID="income-notes" />
