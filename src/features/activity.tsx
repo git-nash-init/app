@@ -18,17 +18,6 @@ import {
 import { receiptThumbnail } from '@/services/images';
 import { type IconName, ListRow, radius } from '@/ui';
 
-export type Entry = { kind: 'trip'; key: string; date: string; trip: Trip } | { kind: 'receipt'; key: string; date: string; receipt: Receipt };
-
-/** Trips and receipts merged into one newest-first timeline. */
-export function mergeEntries(trips: readonly Trip[], receipts: readonly Receipt[]): Entry[] {
-  const entries: Entry[] = [
-    ...trips.map((trip): Entry => ({ kind: 'trip', key: `t${trip.id}`, date: trip.date, trip })),
-    ...receipts.map((receipt): Entry => ({ kind: 'receipt', key: `r${receipt.id}`, date: receipt.date, receipt })),
-  ];
-  return entries.sort((a, b) => (a.date === b.date ? (a.key < b.key ? 1 : -1) : a.date < b.date ? 1 : -1));
-}
-
 export const CATEGORY_ICON: Record<ReceiptCategory, IconName> = {
   fuel: 'gas-station',
   upkeep: 'car-wrench',

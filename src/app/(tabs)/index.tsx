@@ -11,6 +11,7 @@ import {
   formatDistance,
   formatMoney,
   formatMonthYear,
+  mergeEntries,
   metresToUnit,
   loanStates,
   loanTotals,
@@ -27,7 +28,7 @@ import {
   otherCurrencyReceipts,
   vehicleCostsFor,
 } from '@/domain';
-import { CATEGORY_ICON, mergeEntries, ReceiptRow, TripRow } from '@/features/activity';
+import { CATEGORY_ICON, ReceiptRow, TripRow } from '@/features/activity';
 import { openTripForm } from '@/features/entry';
 import { RoadHero } from '@/features/RoadHero';
 import { useDataStore } from '@/store/dataStore';

@@ -17,3 +17,4 @@ export * from './earnings';
 export * from './yearly';
 export * from './reminders';
 export * from './loans';
+export * from './timeline';

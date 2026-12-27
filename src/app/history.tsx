@@ -9,11 +9,13 @@ import {
   formatMoney,
   formatMonthYear,
   inRange,
+  mergeEntries,
   rangeFor,
   todayIso,
+  type Entry,
   type PeriodKind,
 } from '@/domain';
-import { mergeEntries, ReceiptRow, TripRow, type Entry } from '@/features/activity';
+import { ReceiptRow, TripRow } from '@/features/activity';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLog, useWorth } from '@/store/useLog';
