@@ -7,7 +7,8 @@ Supabase project exists for the app.
 
 ## Why the local schema is already sync-ready
 
-`src/db/schema.ts` gives every `trips` and `receipts` row:
+`src/db/schema.ts` gives every row of every table with entries (`trips`, `receipts`,
+`vehicles`, `odometer_readings`, `clients`, `saved_trips`, `places`, `income`):
 
 | Column | Purpose for sync |
 |---|---|
@@ -19,7 +20,7 @@ rounding conversion is needed on the server.
 
 Two things would have to be added locally (one migration):
 
-1. `deleted_at TEXT` on both tables. Deletes become tombstones so that they
+1. `deleted_at TEXT` on each of these tables. Deletes become tombstones so that they
    propagate, and repositories filter `WHERE deleted_at IS NULL`.
 2. `synced_at TEXT` (or a `dirty INTEGER` flag) so the client knows which rows
    to push.
@@ -79,6 +80,17 @@ create policy "own receipts" on public.receipts
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 ```
+
+The tables above predate vehicles, clients, saved trips, places and income. Create those the
+same way: the columns of `src/db/columns.ts`, plus `user_id`, `deleted_at`, an index on
+`(user_id, updated_at)` and the same policy. Three details differ from a plain copy:
+
+- Local rows point at each other by integer id (`vehicle_id`, `client_id`). Those ids mean
+  nothing on another phone, so send the `uuid` of the vehicle or client instead. The backup
+  file already does this (`src/db/backup.ts`), and its import code can be reused.
+- `trips` and `receipts` gain `vehicle_uuid` and `client_uuid`; `receipts` also gains
+  `gst_number text` and `gst_minor integer`.
+- The `category` check must also allow `upkeep` and `tolls`.
 
 `ocr_text` is deliberately not synced: it is only a cache of what the scanner
 read, and it can contain card digits printed on a receipt.

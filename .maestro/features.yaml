@@ -67,3 +67,160 @@ appId: com.milesnap.app
     visible: '.*18.5 km.*'
     timeout: 15000
 - takeScreenshot: 23-india-dashboard
+
+# A regular trip: keep it once, log it again with one tap.
+- tapOn:
+    id: quick-trip
+- tapOn:
+    id: trip-distance
+- inputText: '12.4'
+- tapOn:
+    id: trip-from
+- inputText: 'Depot'
+- tapOn:
+    id: trip-to
+- inputText: 'Harbour'
+- scrollUntilVisible:
+    element:
+      id: trip-keep
+    direction: DOWN
+- tapOn:
+    id: trip-keep
+- tapOn:
+    id: trip-save
+- extendedWaitUntil:
+    visible:
+      id: tab-mileage
+    timeout: 15000
+- tapOn:
+    id: tab-mileage
+- scrollUntilVisible:
+    element:
+      id: log-regular-0
+    direction: DOWN
+- tapOn:
+    id: log-regular-0
+- extendedWaitUntil:
+    visible: '.*12.4 km logged for today.*'
+    timeout: 10000
+- takeScreenshot: 24-one-tap
+
+# A client, and what they owe.
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: open-clients
+    direction: DOWN
+- tapOn:
+    id: open-clients
+- tapOn:
+    id: add-client
+- tapOn:
+    id: client-name
+- inputText: 'Acme'
+- tapOn:
+    id: client-rate
+- inputText: '14'
+- tapOn:
+    id: client-save
+- extendedWaitUntil:
+    visible:
+      id: client-Acme
+    timeout: 10000
+- tapOn:
+    id: client-Acme
+- tapOn:
+    id: client-report
+- extendedWaitUntil:
+    visible: 'Client claim'
+    timeout: 10000
+- takeScreenshot: 25-client-claim
+- tapOn:
+    id: flow-back
+- tapOn:
+    id: flow-close
+- tapOn:
+    id: flow-back
+
+# Reminders. The iPhone asks on the first use; Android has already been answered by the test tool.
+- scrollUntilVisible:
+    element:
+      id: open-reminders
+    direction: DOWN
+- tapOn:
+    id: open-reminders
+- tapOn:
+    id: reminders-on
+- tapOn:
+    text: 'Allow'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: reminders-state
+    timeout: 10000
+- takeScreenshot: 26-reminders
+- tapOn:
+    id: flow-back
+
+# The backup reaches the share sheet.
+- scrollUntilVisible:
+    element:
+      id: open-backup
+    direction: DOWN
+- tapOn:
+    id: open-backup
+- takeScreenshot: 27-backup
+- tapOn:
+    id: backup-save
+- extendedWaitUntil:
+    visible: '.*(?i)milesnap-backup.*'
+    timeout: 30000
+- takeScreenshot: 28-backup-share
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'Close'
+- tapOn:
+    id: flow-back
+
+# Income and the year.
+- tapOn:
+    id: tab-dashboard
+- scrollUntilVisible:
+    element:
+      id: open-income
+    direction: DOWN
+- tapOn:
+    id: open-income
+- tapOn:
+    id: add-income
+- tapOn:
+    id: income-amount
+- inputText: '125000'
+- tapOn:
+    id: income-save
+- extendedWaitUntil:
+    visible:
+      id: set-aside
+    timeout: 15000
+- takeScreenshot: 29-income
+- tapOn:
+    id: flow-back
+- scrollUntilVisible:
+    element:
+      id: open-year
+    direction: DOWN
+- tapOn:
+    id: open-year
+- extendedWaitUntil:
+    visible:
+      id: year-label
+    timeout: 10000
+- takeScreenshot: 30-year

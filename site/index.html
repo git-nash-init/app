@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>MileSnap: mileage tracker and receipt scanner for contractors</title>
-    <meta name="description" content="Free app for freelancers, gig workers and contractors. Log business mileage, scan receipts on your phone and export tax reports. IRS, HMRC and CRA rates built in." />
+    <meta name="description" content="Free app for freelancers, gig workers and contractors. Log business mileage, scan receipts on your phone and export tax reports. IRS, HMRC and CRA rates built in, with rupees, GST and actual vehicle costs for India." />
     <meta name="theme-color" content="#FFE07A" />
     <meta property="og:title" content="MileSnap: every mile is money" />
     <meta property="og:description" content="Log business miles and receipts, and see what they save you in tax." />
@@ -46,7 +46,7 @@
           <div class="words">
             <h2>Type the distance, or let GPS count it.</h2>
             <p>One screen, one number, done. The deduction appears while you type, at the official rate for that date.</p>
-            <p>Driving now? Start the trip timer and MileSnap measures the distance while it is open.</p>
+            <p>Driving now? Start the trip timer and MileSnap measures the distance while it is open. The same trip every week? Keep it once and log it with one tap.</p>
           </div>
           <div class="phone"><img src="/img/app-trip.webp" width="585" height="1266" alt="The Log a trip screen: 24.5 miles earns an $18.62 deduction" loading="lazy" /></div>
         </div>
@@ -57,9 +57,9 @@
         <div class="panel white">
           <div class="words">
             <h2>Photograph the receipt. Bin the paper.</h2>
-            <p>The shop, date and total are read from the photo on your phone. Nothing is uploaded.</p>
+            <p>The shop, date and total are read from the photo on your phone. On Indian bills, the GST number and amount too. Nothing is uploaded.</p>
             <ul class="tags" aria-label="Categories">
-              <li>Fuel</li><li>Meals</li><li>Tools</li><li>Supplies</li><li>Software</li><li>Other</li>
+              <li>Fuel</li><li>Vehicle upkeep</li><li>Tolls and parking</li><li>Meals</li><li>Tools</li><li>Supplies</li><li>Software</li><li>Other</li>
             </ul>
           </div>
           <div class="phone"><img src="/img/app-receipts.webp" width="585" height="1266" alt="The Receipts screen with a scan button and a list of saved receipts" loading="lazy" /></div>
@@ -74,12 +74,14 @@
             <label><input type="radio" name="region" value="US" checked /><span>United States</span></label>
             <label><input type="radio" name="region" value="GB" /><span>United Kingdom</span></label>
             <label><input type="radio" name="region" value="CA" /><span>Canada</span></label>
+            <label><input type="radio" name="region" value="IN" /><span>India</span></label>
           </div>
           <label class="slider" for="distance"><span>Business driving in a year</span> <output id="distance-out" for="distance">8,000 miles</output></label>
           <input id="distance" type="range" min="500" max="30000" step="500" value="8000" />
-          <p class="result"><span>Deduction</span><strong id="deduction" aria-live="polite">$6,080</strong></p>
+          <label class="own-rate" for="own-rate" hidden><span>Your rate per kilometre</span> <span class="amount">₹<input id="own-rate" type="text" inputmode="decimal" autocomplete="off" maxlength="6" value="10" aria-describedby="rate-note" /></span></label>
+          <p class="result"><span id="result-label">Deduction</span><strong id="deduction" aria-live="polite">$6,080</strong></p>
           <p id="rate-note" class="small">76¢ per mile, IRS standard mileage rate from July 1, 2026.</p>
-          <p class="small">Anywhere else, set your own rate in the app, per mile or kilometre.</p>
+          <p class="small" id="elsewhere">Anywhere else, set your own rate in the app, per mile or kilometre.</p>
         </div>
       </section>
 
@@ -88,7 +90,7 @@
         <div class="panel paint">
           <div class="words">
             <h2>By tax time, the report is already done.</h2>
-            <p>Pick a month or a tax year and share a finished PDF or CSV with your accountant.</p>
+            <p>Pick a month or a tax year and share a finished PDF or CSV with your accountant. Or pick a client, and send them a claim for their trips.</p>
             <p>Each report costs you one short ad. Two ads open a full day of exports. If no ad loads, the report is free.</p>
           </div>
           <div class="phone"><img src="/img/app-report.webp" width="585" height="1266" alt="The Tax report screen with totals for December and buttons to share a PDF or CSV" loading="lazy" /></div>
@@ -100,6 +102,7 @@
         <div class="panel white">
           <h2>What you log stays at home.</h2>
           <p>No account and no MileSnap server. Trips, receipts and photos are kept on your phone, and logging works without a signal.</p>
+          <p>New phone? Save one backup file, photos included, and restore it there. Backups are free, with no ad.</p>
           <p>Ads pay for the app, so ad software does collect some device data. <a href="/privacy">The privacy policy</a> says exactly what.</p>
         </div>
       </section>
@@ -126,6 +129,7 @@
             </tbody>
           </table>
         </div>
+        <p class="small">India has no official rate per kilometre for self-employed people. There, MileSnap uses the work share of your real fuel and upkeep bills, or a rate you set.</p>
         <p class="small">Rates checked on 26 December 2026. MileSnap gives estimates only and is not tax advice. Check rates and eligibility with a qualified adviser.</p>
         <p class="links"><a href="/privacy">Privacy policy</a> <a href="#start">Back to the start</a></p>
       </div>

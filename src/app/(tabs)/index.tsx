@@ -7,6 +7,7 @@ import { AdBanner } from '@/ads/sdk';
 import {
   CATEGORY_LABEL,
   costsAdvice,
+  earningsOf,
   formatDistance,
   formatMoney,
   formatMonthYear,
@@ -27,6 +28,7 @@ import {
 import { CATEGORY_ICON, mergeEntries, ReceiptRow, TripRow } from '@/features/activity';
 import { openTripForm } from '@/features/entry';
 import { RoadHero } from '@/features/RoadHero';
+import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLog, useWorth } from '@/store/useLog';
 import { Button, Card, Divider, EmptyState, IconButton, ListRow, ROW_INSET, Screen, SectionHeader, Segmented, Stat, Text, space, useColors } from '@/ui';
@@ -37,6 +39,7 @@ export default function DashboardScreen() {
   const log = useLog();
   const worth = useWorth(log);
   const { trips, receipts } = log;
+  const income = useDataStore((state) => state.income);
   const [period, setPeriod] = useState<PeriodKind>('month');
 
   const today = todayIso();
@@ -45,6 +48,10 @@ export default function DashboardScreen() {
   const summary = useMemo(
     () => summarise(log, settings, rangeFor(period, today, settings), worth),
     [log, settings, period, today, worth]
+  );
+  const earnings = useMemo(
+    () => earningsOf(income, summary.deductibleTotalMinor, settings, rangeFor(period, today, settings)),
+    [income, summary, settings, period, today]
   );
   const advice = useMemo(
     () => (actual ? costsAdvice(vehicleCostsFor(log, taxYearStart, today, settings.currency)) : null),
@@ -58,6 +65,7 @@ export default function DashboardScreen() {
   const isEmpty = trips.length === 0 && receipts.length === 0;
   const topCategory = Math.max(1, ...RECEIPT_CATEGORIES.map((category) => summary.receiptsByCategory[category]));
   const money = (minor: number) => formatMoney(minor, settings.currency);
+  const shortMoney = (minor: number) => formatMoney(minor, settings.currency, { short: true });
   const milestone = nextMilestone(metresToUnit(summary.businessDistanceM, unit));
 
   return (
@@ -95,10 +103,10 @@ export default function DashboardScreen() {
         />
         <Stat
           label={actual ? 'vehicle costs' : 'deducted'}
-          value={money(summary.mileageDeductionMinor)}
-          caption={actual ? `of ${money(summary.vehicleCostsMinor)}` : undefined}
+          value={shortMoney(summary.mileageDeductionMinor)}
+          caption={actual ? `of ${shortMoney(summary.vehicleCostsMinor)}` : undefined}
         />
-        <Stat label="spent" value={money(summary.receiptsTotalMinor)} caption={`${summary.receiptCount} ${summary.receiptCount === 1 ? 'receipt' : 'receipts'}`} />
+        <Stat label="spent" value={shortMoney(summary.receiptsTotalMinor)} caption={`${summary.receiptCount} ${summary.receiptCount === 1 ? 'receipt' : 'receipts'}`} />
       </Card>
 
       {needsReview > 0 ? (
@@ -124,6 +132,19 @@ export default function DashboardScreen() {
           <EmptyState title="The road starts here" body="Log a business trip or a receipt and watch your savings add up." />
         </Card>
       ) : null}
+
+      <Card tone="surface" padded={false}>
+        <ListRow
+          icon="cash-multiple"
+          title={earnings.count > 0 ? `${money(earnings.incomeMinor)} earned` : 'Income and tax'}
+          subtitle={earnings.count > 0 ? `Set aside about ${money(earnings.setAsideMinor)} for tax` : 'See what to set aside for tax'}
+          onPress={() => router.push('/income')}
+          chevron
+          testID="open-income"
+        />
+        <Divider inset={ROW_INSET} />
+        <ListRow icon="chart-bar" title="Year by month" subtitle="This year against last year" onPress={() => router.push('/year')} chevron testID="open-year" />
+      </Card>
 
       {recent.length > 0 ? (
         <>

@@ -16,6 +16,7 @@ import {
 } from '@/domain';
 import { TripRow } from '@/features/activity';
 import { openTripForm } from '@/features/entry';
+import { RegularTrips } from '@/features/RegularTrips';
 import { describeRate, describeRateSource, missingRate } from '@/features/rates';
 import { useTripTracker } from '@/services/tripTracker';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -89,6 +90,8 @@ export default function MileageScreen() {
           </>
         )}
       </View>
+
+      <RegularTrips limit={4} />
 
       <Sign tone="warning" style={styles.rate} accessible>
         <Text variant="title" color="onPrimary" tabular testID="mileage-rate">

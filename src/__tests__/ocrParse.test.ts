@@ -19,7 +19,7 @@ VISA ****1234 38.20`),
       'US',
       TODAY
     );
-    expect(result).toEqual({ merchant: 'Shell', date: '2026-12-03', totalMinor: 3820, category: 'fuel' });
+    expect(result).toMatchObject({ merchant: 'Shell', date: '2026-12-03', totalMinor: 3820, category: 'fuel' });
   });
 
   it('reads day-first dates and pound totals for the UK', () => {
@@ -94,6 +94,8 @@ CHANGE 3.98`),
       date: null,
       totalMinor: null,
       category: null,
+      gstNumber: null,
+      gstMinor: null,
     });
     expect(parseReceipt([], 'US', TODAY).totalMinor).toBeNull();
   });

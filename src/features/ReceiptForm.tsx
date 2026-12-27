@@ -8,6 +8,7 @@ import {
   checkMerchant,
   CURRENCIES,
   currencySymbol,
+  isValidGstNumber,
   isVehicleCost,
   RECEIPT_CATEGORIES,
   todayIso,
@@ -50,7 +51,7 @@ export interface ReceiptFormProps {
 
 /** Everything about one receipt on one screen; a scan arrives with the fields already filled in. */
 export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptFormProps) {
-  const { currency: homeCurrency, rateMode } = useSettingsStore((state) => state.settings);
+  const { currency: homeCurrency, rateMode, region } = useSettingsStore((state) => state.settings);
   const vehicles = useDataStore((state) => state.vehicles);
   const [initial] = useState(() => ({
     merchant: receipt?.merchant ?? scan?.parsed?.merchant ?? '',
@@ -61,15 +62,23 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
     notes: receipt?.notes ?? '',
     vehicleId: receipt?.vehicleId ?? defaultVehicleId(vehicles),
     clientId: receipt?.clientId ?? null,
+    gst: amountText(receipt?.gstMinor ?? scan?.parsed?.gstMinor),
+    gstNumber: receipt?.gstNumber ?? scan?.parsed?.gstNumber ?? '',
   }));
   const [values, setValues] = useState(initial);
   const [showCurrency, setShowCurrency] = useState(initial.currency !== homeCurrency);
+  // Also shown on old bills after moving to another country, so nothing is hidden.
+  const showGst = region === 'IN' || initial.gst !== '' || initial.gstNumber !== '';
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const patch = (next: Partial<typeof initial>) => setValues((current) => ({ ...current, ...next }));
 
   const { minor, error: amountError } = checkAmount(values.amount);
   const merchantError = checkMerchant(values.merchant);
+  const gst = values.gst.trim() === '' ? { minor: null, error: null } : checkAmount(values.gst);
+  const gstError = gst.error ?? (gst.minor !== null && !amountError && gst.minor >= minor ? 'GST has to be less than the total' : null);
+  const gstNumber = values.gstNumber.toUpperCase().replace(/\s/g, '');
+  const gstNumberError = gstNumber !== '' && !isValidGstNumber(gstNumber) ? 'Check the number: 15 letters and digits, as printed on the bill' : null;
   const imageFile = receipt?.imageFile ?? scan?.imageFile ?? null;
   const review = receipt?.needsReview ?? false;
   const dirty = scan !== null || Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
@@ -84,7 +93,7 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
 
   const save = async () => {
     setSubmitted(true);
-    if (amountError || merchantError) {
+    if (amountError || merchantError || (showGst && (gstError || gstNumberError))) {
       haptic('warning');
       return;
     }
@@ -102,8 +111,8 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
         needsReview: false,
         vehicleId: vehicleForReceipt(values.category, values.vehicleId),
         clientId: values.clientId,
-        gstNumber: receipt?.gstNumber ?? null,
-        gstMinor: receipt?.gstMinor ?? null,
+        gstNumber: gstNumber || null,
+        gstMinor: gst.minor,
       });
     } finally {
       setSaving(false);
@@ -188,6 +197,40 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
       {isVehicleCost(values) ? <VehiclePicker value={values.vehicleId} onChange={(vehicleId) => patch({ vehicleId })} /> : null}
       <ClientPicker value={values.clientId} onChange={(clientId) => patch({ clientId })} />
 
+      {showGst ? (
+        <View style={styles.group}>
+          <View style={styles.stretch}>
+            <Field
+              label="GST in this total (optional)"
+              value={values.gst}
+              onChangeText={(next) => patch({ gst: next })}
+              keyboardType="decimal-pad"
+              prefix={currencySymbol(values.currency)}
+              placeholder="0.00"
+              error={submitted ? gstError : null}
+              helper="CGST and SGST added together, or IGST."
+              testID="receipt-gst"
+            />
+          </View>
+          <View style={styles.stretch}>
+            <Field
+              label="Seller's GST number (optional)"
+              value={values.gstNumber}
+              onChangeText={(next) => patch({ gstNumber: next })}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={20}
+              placeholder="GSTIN on the bill"
+              error={submitted ? gstNumberError : null}
+              testID="receipt-gst-number"
+            />
+          </View>
+          <Text variant="small" color="textMuted">
+            Listed in your report for your accountant. MileSnap does not say whether it can be claimed.
+          </Text>
+        </View>
+      ) : null}
+
       <DateField label="Date" value={values.date} onChange={(date) => patch({ date })} />
 
       <View style={styles.group}>
@@ -225,6 +268,7 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
 const styles = StyleSheet.create({
   photo: { borderRadius: radius.cut, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
+  stretch: { alignSelf: 'stretch' },
   group: { gap: space.xs, alignItems: 'flex-start' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

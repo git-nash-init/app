@@ -94,28 +94,22 @@ export function RateSettings() {
   return (
     <View style={styles.block}>
       {settings.region === 'IN' ? (
-        <>
-          <View accessibilityRole="radiogroup" style={styles.list}>
-            <ChoiceCard
-              title="My actual costs"
-              body="The work share of your fuel and upkeep receipts"
-              selected={settings.rateMode === 'actual'}
-              onPress={() => update({ rateMode: 'actual' }).catch(() => undefined)}
-              testID="rate-actual"
-            />
-            <ChoiceCard
-              title="My own rate per km"
-              body="For example, what a client pays you"
-              selected={settings.rateMode === 'custom'}
-              onPress={() => update({ rateMode: 'custom' }).catch(() => undefined)}
-              testID="rate-custom"
-            />
-          </View>
-          <Text variant="small" color="textMuted">
-            India has no official rate per km for self-employed people, so neither is an official figure. If you pay tax on a fixed share of your
-            income (the presumptive scheme), vehicle costs cannot be claimed as well. Check with a chartered accountant.
-          </Text>
-        </>
+        <View accessibilityRole="radiogroup" style={styles.list}>
+          <ChoiceCard
+            title="My actual costs"
+            body="The work share of your fuel and upkeep receipts"
+            selected={settings.rateMode === 'actual'}
+            onPress={() => update({ rateMode: 'actual' }).catch(() => undefined)}
+            testID="rate-actual"
+          />
+          <ChoiceCard
+            title="My own rate per km"
+            body="For example, what a client pays you"
+            selected={settings.rateMode === 'custom'}
+            onPress={() => update({ rateMode: 'custom' }).catch(() => undefined)}
+            testID="rate-custom"
+          />
+        </View>
       ) : null}
       {preset.schedule ? (
         <Segmented<RateMode>
@@ -165,6 +159,12 @@ export function RateSettings() {
           {settings.region === 'IN' ? null : <CurrencyAndUnits />}
         </>
       )}
+      {settings.region === 'IN' ? (
+        <Text variant="small" color="textMuted">
+          India has no official rate per km for self-employed people, so neither is an official figure. If you pay tax on a fixed share of your
+          income (the presumptive scheme), vehicle costs cannot be claimed as well. Check with a chartered accountant.
+        </Text>
+      ) : null}
     </View>
   );
 }

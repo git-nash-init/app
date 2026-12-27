@@ -119,6 +119,26 @@ export function receiptThumbnail(name: string): string {
   return result;
 }
 
+/** The photo's file, for the backup. Null when it is missing. */
+export function receiptPhotoFile(name: string): File | null {
+  if (!isPhotoName(name)) return null;
+  const file = new File(receiptsDirectory(), name);
+  return file.exists ? file : null;
+}
+
+/** Puts a photo from a backup back in place. False when the data is not a JPEG. An existing photo is kept. */
+export async function restoreReceiptPhoto(name: string, bytes: Uint8Array): Promise<boolean> {
+  if (!isPhotoName(name) || bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
+  const file = new File(receiptsDirectory(), name);
+  if (file.exists) return true;
+  file.create();
+  await file.write(bytes);
+  // Width is a good enough guess at the short edge; receipts are nearly always upright.
+  await storeThumbnail({ uri: file.uri, width: 1, height: 2 }, file).catch(() => undefined);
+  thumbnails.delete(name);
+  return true;
+}
+
 /** Names this app gives its photos. Anything else, such as a path out of the folder, is refused. */
 export function isPhotoName(name: string): boolean {
   return /^[A-Za-z0-9_-]+\.jpg$/.test(name);

@@ -18,3 +18,4 @@ export * from './Sheet';
 export * from './DateField';
 export * from './feedback';
 export * from './ActionCard';
+export * from './YearChart';

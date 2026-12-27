@@ -48,6 +48,7 @@ body { transition: background-color 0.6s; }
 main { position: relative; }
 .chapter { position: relative; min-height: 230vh; padding: 0 clamp(16px, 4vw, 64px); display: flex; flex-direction: column; }
 .is-3d .scene { display: none; }
+.scene { max-width: 100%; height: auto; }
 .start { min-height: 190vh; }
 .last { min-height: 210vh; }
 
@@ -73,12 +74,18 @@ h1 { font-size: clamp(58px, min(10.4vw, 21vh), 172px); letter-spacing: -0.045em;
 
 /* A guide sign, with the inset line every real one has. */
 .sign { background: var(--green); color: #fff; border-radius: 18px; padding: clamp(26px, 2.6vw, 38px); outline: 3px solid #fff; outline-offset: -11px; width: min(560px, 46vw); }
-.regions { display: grid; grid-template-columns: repeat(3, 1fr); background: #07552a; border-radius: 2px; }
+.regions { display: grid; grid-template-columns: repeat(4, 1fr); background: #07552a; border-radius: 2px; }
 .regions label { position: relative; text-align: center; font-weight: 800; font-size: 15px; cursor: pointer; }
 .regions input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
 .regions span { display: grid; place-items: center; min-height: 48px; padding: 4px 6px 0; line-height: 1.15; border-radius: 2px; }
 .regions input:checked + span { background: var(--paint); color: #000; }
 .regions input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+.own-rate { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 800; }
+.own-rate[hidden] { display: none; }
+.own-rate .amount { display: flex; align-items: center; gap: 6px; padding-left: 12px; background: #fff; color: #000; border-radius: 2px; }
+.own-rate input { width: 5ch; height: 48px; padding: 4px 8px 0 0; border: 0; background: none; color: #000; font: 900 24px/1 Overpass, sans-serif; }
+.own-rate input:focus { outline: none; }
+.own-rate .amount:focus-within { outline: 3px solid var(--paint); outline-offset: 2px; }
 .slider output { white-space: nowrap; }
 .slider { display: flex; justify-content: space-between; gap: 12px; font-weight: 800; }
 input[type='range'] { appearance: none; width: 100%; height: 48px; margin: -12px 0; background: linear-gradient(#111, #111) center / 100% 14px no-repeat; cursor: grab; }

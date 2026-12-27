@@ -36,6 +36,8 @@ interface SettingsState {
   firstRun: boolean;
   load: () => Promise<void>;
   update: (patch: Partial<Settings>) => Promise<void>;
+  /** Takes over the settings of a backup. */
+  restore: (settings: Partial<Settings>) => Promise<void>;
   /** Switches region and adopts that region's currency, unit, rates and typical tax rate. */
   applyRegion: (region: Settings['region']) => Promise<void>;
 }
@@ -56,6 +58,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   update: async (patch) => {
     const settings = sanitise({ ...get().settings, ...patch }, get().settings);
+    setDateOrder(dateOrderFor(settings.region));
+    set({ settings });
+    await kvSet(KEY, settings);
+  },
+
+  restore: async (stored) => {
+    const settings = sanitise(stored, get().settings);
     setDateOrder(dateOrderFor(settings.region));
     set({ settings });
     await kvSet(KEY, settings);

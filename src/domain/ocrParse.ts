@@ -1,4 +1,5 @@
 import { isoFromParts, isValidIsoDate } from './dates';
+import { findGst } from './gst';
 import type { IsoDate, ReceiptCategory, RegionCode } from './types';
 
 /** One recognised text line. `y`/`height` (image pixels) let amounts be matched to labels on the same row. */
@@ -13,12 +14,15 @@ export interface ParsedReceipt {
   date: IsoDate | null;
   totalMinor: number | null;
   category: ReceiptCategory | null;
+  /** India only; null elsewhere. */
+  gstNumber: string | null;
+  gstMinor: number | null;
 }
 
-// 1,234.56 · 1.234,56 · 1 234,56 · 12.50 — always two decimals, optional currency marker.
-const AMOUNT = /(?<![\d.,])(?:\d{1,3}(?:[ ,.]\d{3})+|\d+)[.,]\d{2}(?![\d])/g;
+// 1,234.56 · 1.234,56 · 1 234,56 · 1,25,000.00 · 12.50 — always two decimals, optional currency marker.
+const AMOUNT = /(?<![\d.,])(?:\d{1,3}(?:[ ,.]\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)[.,]\d{2}(?!\d|[.,]\d)/g;
 
-function amountsIn(text: string): number[] {
+export function amountsIn(text: string): number[] {
   // OCR often reads "$ 12 . 50" with stray spaces around the separator.
   const tidy = text.replace(/(\d)\s*([.,])\s*(\d{2})(?!\d)/g, '$1$2$3');
   const found: number[] = [];
@@ -31,26 +35,46 @@ function amountsIn(text: string): number[] {
   return found;
 }
 
+const WHOLE = String.raw`(\d{1,2}(?:,\d{2})*,\d{3}|\d{1,7})(?![\d,%]|\.\d)`;
+const MARKED_WHOLE = [new RegExp(String.raw`(?:₹|\brs\.?|\binr)\s*` + WHOLE, 'gi'), /(?<![\d.,])(\d{1,2}(?:,\d{2})*,\d{3}|\d{1,7})\s*\/-/g];
+const ANY_WHOLE = new RegExp(String.raw`(?<![\d.,])` + WHOLE, 'g');
+
+/**
+ * Many Indian bills print whole rupees: "₹500", "Rs. 1,25,000", "500/-". A bare number could be
+ * a quantity or a phone number, so those count only next to a word like "total" (`labelled`).
+ */
+function rupeesIn(text: string, labelled: boolean): number[] {
+  const exact = amountsIn(text);
+  if (exact.length > 0) return exact;
+  const read = (match: RegExpMatchArray) => Number(match[1].replace(/,/g, '')) * 100;
+  const marked = MARKED_WHOLE.flatMap((pattern) => [...text.matchAll(pattern)].map(read));
+  if (marked.length > 0 || !labelled) return marked;
+  const last = [...text.matchAll(ANY_WHOLE)].pop();
+  return last ? [read(last)] : [];
+}
+
+type AmountReader = (text: string, labelled: boolean) => number[];
+
 // Ordered strongest first. A higher-ranked label always wins over a lower one.
 const TOTAL_LABELS: RegExp[] = [
-  /\b(grand\s*total|total\s*due|amount\s*due|balance\s*due|total\s*to\s*pay|amount\s*paid|total\s*paid)\b/i,
+  /\b(grand\s*total|total\s*due|amount\s*due|balance\s*due|total\s*to\s*pay|amount\s*paid|total\s*paid|net\s*(amount|amt|payable|total)|bill\s*(amount|total)|amount\s*payable)\b/i,
   /\btotal\b/i,
   /\b(amount|balance|payment|charged?)\b/i,
 ];
-const NOT_A_TOTAL = /\b(sub\s*-?\s*total|total\s*(tax|vat|gst|hst|savings?|discount|items?|qty|points)|tax\s*total|items?\s*total)\b/i;
-const TENDER = /\b(cash|change|tendered|visa|mastercard|amex|debit|credit|card)\b/i;
+const NOT_A_TOTAL = /\b(taxable|[csi]gst|utgst|cess|before\s*tax|round(ed|ing)?\s*off|sub\s*-?\s*total|total\s*(tax|vat|gst|hst|savings?|discount|items?|qty|points)|tax\s*total|items?\s*total)\b/i;
+const TENDER = /\b(upi|cash|change|tendered|visa|mastercard|amex|debit|credit|card)\b/i;
 
-function findTotal(lines: readonly OcrLine[]): number | null {
+function findTotal(lines: readonly OcrLine[], read: AmountReader): number | null {
   for (const label of TOTAL_LABELS) {
     const candidates: number[] = [];
     lines.forEach((line, index) => {
       if (!label.test(line.text) || NOT_A_TOTAL.test(line.text)) return;
-      const sameLine = amountsIn(line.text);
+      const sameLine = read(line.text, true);
       if (sameLine.length > 0) {
         candidates.push(Math.max(...sameLine));
         return;
       }
-      const neighbour = amountOnSameRow(lines, index) ?? amountOnNextLine(lines, index);
+      const neighbour = amountOnSameRow(lines, index, read) ?? amountOnNextLine(lines, index, read);
       if (neighbour !== null) candidates.push(neighbour);
     });
     // Several "total" rows (e.g. before and after tax): the largest is what was paid.
@@ -58,12 +82,12 @@ function findTotal(lines: readonly OcrLine[]): number | null {
   }
 
   // No label recognised: fall back to the largest amount that is not cash tendered or change.
-  const all = lines.filter((line) => !TENDER.test(line.text)).flatMap((line) => amountsIn(line.text));
+  const all = lines.filter((line) => !TENDER.test(line.text)).flatMap((line) => read(line.text, false));
   return all.length > 0 ? Math.max(...all) : null;
 }
 
 /** ML Kit frequently splits "TOTAL" and "23.40" into separate lines at the same height. */
-function amountOnSameRow(lines: readonly OcrLine[], index: number): number | null {
+function amountOnSameRow(lines: readonly OcrLine[], index: number, read: AmountReader): number | null {
   const label = lines[index];
   if (label.y === undefined || label.height === undefined) return null;
   const centre = label.y + label.height / 2;
@@ -72,17 +96,17 @@ function amountOnSameRow(lines: readonly OcrLine[], index: number): number | nul
     if (i === index || line.y === undefined || line.height === undefined) return;
     const distance = Math.abs(line.y + line.height / 2 - centre);
     if (distance > Math.max(label.height!, line.height) * 0.6) return;
-    const amounts = amountsIn(line.text);
+    const amounts = read(line.text, true);
     if (amounts.length === 0) return;
     if (!best || distance < best.distance) best = { distance, amount: Math.max(...amounts) };
   });
   return best ? (best as { amount: number }).amount : null;
 }
 
-function amountOnNextLine(lines: readonly OcrLine[], index: number): number | null {
+function amountOnNextLine(lines: readonly OcrLine[], index: number, read: AmountReader): number | null {
   const next = lines[index + 1];
   if (!next || /[a-z]{4,}/i.test(next.text.replace(/\b(usd|cad|gbp|eur|aud|inr)\b/gi, ''))) return null;
-  const amounts = amountsIn(next.text);
+  const amounts = read(next.text, false);
   return amounts.length > 0 ? Math.max(...amounts) : null;
 }
 
@@ -148,7 +172,7 @@ function findDate(lines: readonly OcrLine[], region: RegionCode, today: IsoDate)
   return null;
 }
 
-const NOISE = /\b(receipt|invoice|welcome|thank|thanks|customer|copy|order|tel|phone|fax|www|http|vat|gst|hst|tax|date|time|cashier|server|table|store\s*#?\d|terminal)\b/i;
+const NOISE = /\b(gstin|bill|cash\s*memo|original|duplicate|recipient|mobile|mob|ph|receipt|invoice|welcome|thank|thanks|customer|copy|order|tel|phone|fax|www|http|vat|gst|hst|tax|date|time|cashier|server|table|store\s*#?\d|terminal)\b/i;
 
 function titleCase(text: string): string {
   const letters = text.replace(/[^a-z]/gi, '');
@@ -170,11 +194,14 @@ function findMerchant(lines: readonly OcrLine[]): string | null {
 }
 
 const CATEGORY_HINTS: [ReceiptCategory, RegExp][] = [
-  ['fuel', /\b(fuel|gas(oline)?|petrol|diesel|unleaded|litres?|liters?|gallons?|pump|shell|chevron|exxon|esso|texaco|petro-?canada|mobil|sunoco|\bbp\b)\b/i],
-  ['meals', /\b(restaurant|cafe|café|coffee|diner|grill|pizza|burger|kitchen|bistro|bakery|starbucks|mcdonald|subway|tim hortons|greggs|pret|server|gratuity|tip)\b/i],
+  ['fuel', /\b(fuel|gas(oline)?|petrol|diesel|unleaded|litres?|liters?|gallons?|pump|shell|chevron|exxon|esso|texaco|petro-?canada|mobil|sunoco|\bbp\b|indian\s*oil|iocl|hpcl|bpcl|(bharat|hindustan)\s*petroleum|nayara|jio-?bp|cng|petroleum|filling\s*station)\b/i],
+  ['tolls', /\b(toll|fastag|nhai|parking|car\s*park)\b/i],
+  ['meals', /\b(restaurant|cafe|café|coffee|diner|grill|pizza|burger|kitchen|bistro|bakery|starbucks|mcdonald|subway|tim hortons|greggs|pret|server|gratuity|tip|dhaba|tiffin|udupi|haldiram'?s?|chai|sweets|swiggy|zomato|domino'?s)\b/i],
   ['software', /\b(software|subscription|license|licence|saas|adobe|microsoft|google workspace|github|dropbox|app store|hosting|domain)\b/i],
   ['tools', /\b(hardware|tools?|drill|saw|home depot|lowe'?s|screwfix|toolstation|canadian tire|harbor freight|b&q)\b/i],
-  ['supplies', /\b(office|stationery|supplies|staples|paper|ink|toner|printer|packaging|ryman)\b/i],
+  ['supplies', /\b(office|stationery|supplies|staples|paper|ink|toner|printer|packaging|ryman|xerox|photocopy)\b/i],
+  // After tools, so that Canadian Tire stays a tool shop.
+  ['upkeep', /\b(garage|tyres?|tires?|puncture|car\s*wash|mechanic|spare\s*parts|auto\s*parts|workshop|oil\s*change|brakes?|servicing)\b/i],
 ];
 
 function guessCategory(text: string): ReceiptCategory | null {
@@ -188,10 +215,13 @@ function guessCategory(text: string): ReceiptCategory | null {
  */
 export function parseReceipt(lines: readonly OcrLine[], region: RegionCode, today: IsoDate): ParsedReceipt {
   const clean = lines.map((line) => ({ ...line, text: line.text.trim() })).filter((line) => line.text.length > 0);
+  const read: AmountReader = region === 'IN' ? rupeesIn : amountsIn;
+  const totalMinor = findTotal(clean, read);
   return {
     merchant: findMerchant(clean),
     date: findDate(clean, region, today),
-    totalMinor: findTotal(clean),
+    totalMinor,
+    ...(region === 'IN' ? findGst(clean.map((line) => line.text), totalMinor) : { gstNumber: null, gstMinor: null }),
     category: guessCategory(clean.map((line) => line.text).join('\n')),
   };
 }

@@ -48,7 +48,8 @@ async function build() {
   const car = `<svg class="car" viewBox="0 0 300 145" aria-hidden="true">${inner(art('carBody'))}${[72, 232].map((x) => `<g transform="translate(${x} 113)"><g class="wheel">${wheel}</g></g>`).join('')}</svg>`;
   const reporter = read(join(here, 'src/reporter.html')).trimEnd();
 
-  for (const dir of ['assets', 'fonts', 'img']) rmSync(join(out, dir), { recursive: true, force: true });
+  // With --keep, files from earlier builds stay in place.
+  for (const dir of process.argv.includes('--keep') ? [] : ['assets', 'fonts', 'img']) rmSync(join(out, dir), { recursive: true, force: true });
   mkdirSync(join(out, 'img'), { recursive: true });
 
   for (const page of ['index', 'privacy', '404']) {

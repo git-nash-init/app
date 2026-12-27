@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import {
   formatDate,
   formatDistance,
   formatMoney,
+  formatRate,
   lastDayOf,
   numberText,
   reportPeriod,
@@ -17,15 +19,22 @@ import {
   REGIONS,
 } from '@/domain';
 import { exportReport, type ExportFormat } from '@/services/exporter';
+import { useDataStore } from '@/store/dataStore';
 import { useEntitlementsStore } from '@/store/entitlementsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useLog } from '@/store/useLog';
-import { Button, Card, Divider, FlowScreen, IconButton, Line, SceneArt, Segmented, Sheet, Text, celebrate, notify, space, toast, useColors } from '@/ui';
+import { Button, Card, Chip, Divider, FlowScreen, IconButton, Line, SceneArt, Segmented, Sheet, Text, celebrate, notify, space, toast, useColors } from '@/ui';
 
 export default function ExportScreen() {
   const colors = useColors();
   const settings = useSettingsStore((state) => state.settings);
   const log = useLog();
+  const clients = useDataStore((state) => state.clients);
+  const income = useDataStore((state) => state.income);
+  const params = useLocalSearchParams<{ client?: string }>();
+  /** Null for the tax report; otherwise a claim to this client. */
+  const [clientId, setClientId] = useState<number | null>(params.client ? Number(params.client) : null);
+  const client = clients.find((candidate) => candidate.id === clientId) ?? null;
   const entitlements = useEntitlementsStore((state) => state.entitlements);
 
   const [kind, setKind] = useState<PeriodKind>('month');
@@ -40,12 +49,17 @@ export default function ExportScreen() {
   const today = todayIso();
   const period = useMemo(() => reportPeriod(kind, offset, today, REGIONS[settings.region].taxYearStart), [kind, offset, today, settings]);
   const report = useMemo(
-    () => buildReport(log, settings, period.range, period.title, formatDate(today)),
-    [log, settings, period, today]
+    () =>
+      buildReport(log, settings, period.range, client ? `${period.label} claim, ${client.name}` : period.title, formatDate(today), {
+        clients,
+        income,
+        client,
+      }),
+    [log, settings, period, today, clients, income, client]
   );
   const { summary } = report;
   const actual = settings.rateMode === 'actual';
-  const isEmpty = report.trips.length === 0 && report.receipts.length === 0;
+  const isEmpty = report.trips.length === 0 && report.receipts.length === 0 && report.income.length === 0;
   const money = (minor: number) => formatMoney(minor, settings.currency);
 
   const passActive = hasExportPass(entitlements, openedAt);
@@ -62,7 +76,7 @@ export default function ExportScreen() {
     try {
       await exportReport(report, format);
       await spendExport();
-      celebrate(`${period.label} report ready.`);
+      celebrate(client ? `Claim for ${client.name} ready.` : `${period.label} report ready.`);
       if (!afterAd) maybeShowInterstitial('export_completed').catch(() => undefined);
     } catch {
       notify('Export failed', 'The report could not be created. Free up some storage and try again.');
@@ -103,10 +117,10 @@ export default function ExportScreen() {
 
   return (
     <FlowScreen
-      title="Tax report"
+      title={client ? 'Client claim' : 'Tax report'}
       hero={<SceneArt scene="city" ratio={2.3} />}
       primary={{
-        label: 'Share PDF report',
+        label: client ? 'Share PDF claim' : 'Share PDF report',
         icon: 'file-pdf-box',
         onPress: () => requestExport('pdf'),
         disabled: isEmpty || working !== null,
@@ -122,6 +136,14 @@ export default function ExportScreen() {
         loading: working === 'csv',
         testID: 'export-csv',
       }}>
+      {clients.length > 0 ? (
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="What to include">
+          <Chip label="Everything, for tax" selected={client === null} onPress={() => setClientId(null)} testID="report-all" />
+          {clients.map((option) => (
+            <Chip key={option.id} label={option.name} icon="account" selected={option.id === clientId} onPress={() => setClientId(option.id)} testID={`report-client-${option.name}`} />
+          ))}
+        </View>
+      ) : null}
       <Segmented<PeriodKind>
         label="Report period"
         value={kind}
@@ -150,8 +172,18 @@ export default function ExportScreen() {
       <Card style={styles.summary}>
         {isEmpty ? (
           <Text color="textMuted" testID="period-contents">
-            No trips or receipts in this period. Pick another one to export.
+            {client ? `Nothing is tagged with ${client.name} in this period. Choose the client on a trip or receipt first.` : 'No trips or receipts in this period. Pick another one to export.'}
           </Text>
+        ) : client ? (
+          <>
+            <Line
+              label={client.rate === null ? 'Driving, not charged' : `Driving at ${formatRate(client.rate, settings.currency, settings.distanceUnit)}`}
+              value={client.rate === null ? formatDistance(summary.businessDistanceM, settings.distanceUnit) : money(summary.mileageDeductionMinor)}
+            />
+            <Line label={`Receipts (${summary.receiptCount})`} value={money(summary.deductibleTotalMinor - summary.mileageDeductionMinor)} />
+            <Divider />
+            <Line label="Total to claim" value={money(summary.deductibleTotalMinor)} strong testID="summary-total" />
+          </>
         ) : (
           <>
             <Line label={`Business trips (${summary.businessTripCount})`} value={formatDistance(summary.businessDistanceM, settings.distanceUnit)} />
@@ -162,6 +194,8 @@ export default function ExportScreen() {
             ) : null}
             <Divider />
             <Line label="Total deductions" value={money(summary.deductibleTotalMinor)} strong testID="summary-total" />
+            {report.incomeMinor > 0 ? <Line label="Income, listed separately" value={money(report.incomeMinor)} /> : null}
+            {report.gstMinor > 0 ? <Line label="GST on receipts, listed separately" value={money(report.gstMinor)} /> : null}
             <Line label={`Estimated saving at ${numberText(settings.taxRatePct)}%`} value={money(summary.estimatedSavingsMinor)} />
           </>
         )}
@@ -172,7 +206,7 @@ export default function ExportScreen() {
         </Text>
       ) : null}
       <Text variant="small" color="textMuted" testID="export-status">
-        {status} The report is made on your phone and goes only where you share it. Estimates only, not tax advice.
+        {status} The report is made on your phone and goes only where you share it.{client ? '' : ' Estimates only, not tax advice.'}
       </Text>
 
       <Sheet visible={wanted !== null} onClose={() => (adProgress ? undefined : setWanted(null))} title="One ad, one report">
@@ -210,6 +244,7 @@ export default function ExportScreen() {
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   stepperText: { flex: 1 },
   summary: { gap: space.sm },

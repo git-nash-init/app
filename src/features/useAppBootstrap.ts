@@ -6,6 +6,7 @@ import { seedSampleData } from '@/db/seed';
 import { useDataStore } from '@/store/dataStore';
 import { useEntitlementsStore } from '@/store/entitlementsStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { useRemindersStore } from '@/store/remindersStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
 export type BootState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
@@ -32,6 +33,7 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
           useDataStore.getState().load(),
           useEntitlementsStore.getState().load(),
           useOnboardingStore.getState().load(),
+          useRemindersStore.getState().load(),
         ]);
 
         // Development builds start with sample data so every screen has something to show.

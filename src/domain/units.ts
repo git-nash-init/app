@@ -61,9 +61,9 @@ function groupThousands(fixed: string): string {
  * Formats minor units as money. Hand-rolled instead of Intl because Hermes' Intl
  * currency output differs between Android versions and reports must be stable.
  */
-export function formatMoney(minor: number, currency: CurrencyCode, opts: { symbol?: boolean } = {}): string {
+export function formatMoney(minor: number, currency: CurrencyCode, opts: { symbol?: boolean; /** No pence from 1,000 up, for tight spaces. */ short?: boolean } = {}): string {
   const negative = minor < 0;
-  const fixed = (Math.abs(minor) / 100).toFixed(2);
+  const fixed = (Math.abs(minor) / 100).toFixed(opts.short && Math.abs(minor) >= 100_000 ? 0 : 2);
   const body = currency === 'INR' ? groupLakhs(fixed) : groupThousands(fixed);
   const prefix = opts.symbol === false ? '' : CURRENCY_SYMBOL[currency];
   return `${negative ? '-' : ''}${prefix}${body}`;

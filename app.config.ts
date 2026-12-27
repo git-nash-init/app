@@ -51,6 +51,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
+        // Reminders are made on the phone; nothing is pushed from a server.
+        'com.google.android.c2dm.permission.RECEIVE',
       ],
     },
     ios: {
@@ -130,6 +132,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               '-dontwarn com.google.mlkit.**',
             ].join('\n'),
           },
+        },
+      ],
+      [
+        'expo-notifications',
+        {
+          color: PAINT,
+          // Local reminders only. The push entitlement would also stop installs signed with a free Apple ID.
+          enableRemoteNotifications: false,
         },
       ],
       '@react-native-community/datetimepicker',

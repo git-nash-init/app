@@ -3,15 +3,13 @@ import { create } from 'zustand';
 import {
   deleteAllEntries,
   deleteEntry,
-  ENTRY_KINDS,
   giveUnownedTo,
   insertEntry,
   listEntries,
   makeDefaultVehicle,
   updateEntry,
-  type Entries,
-  type EntryKind,
 } from '@/db/tables';
+import { ENTRY_KINDS, type Entries, type EntryKind } from '@/db/columns';
 import type { InputOf, Vehicle } from '@/domain';
 import { deleteReceiptImage } from '@/services/images';
 

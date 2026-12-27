@@ -4,10 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import {
   checkDistance,
   distanceText,
+  formatDistance,
   formatDuration,
   formatMoney,
+  isRegular,
+  lastDistance,
   metresToUnit,
   previewTrip,
+  suggestPlaces,
   todayIso,
   type Trip,
   type TripInput,
@@ -15,41 +19,55 @@ import {
 } from '@/domain';
 import { ClientPicker, defaultVehicleId, VehiclePicker } from '@/features/EntryTags';
 import { describeRate, missingRate } from '@/features/rates';
+import { repeatTrip } from '@/features/entry';
 import { leaveAfterConfirm } from '@/features/navigation';
 import { useDataStore } from '@/store/dataStore';
-import type { MeasuredTrip } from '@/store/handoffStore';
+import type { MeasuredTrip, TripCopy } from '@/store/handoffStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { DateField, Field, FlowScreen, Odometer, Segmented, Sign, Text, haptic, space, useColors, type FlowAction } from '@/ui';
+import { Button, Chip, DateField, Field, FlowScreen, Odometer, Segmented, Sign, Text, haptic, space, useColors, type FlowAction } from '@/ui';
 
 export interface TripFormProps {
   /** The trip being edited, or null for a new one. */
   trip: Trip | null;
   measured?: MeasuredTrip | null;
-  onSave: (input: TripInput, deductionMinor: number) => Promise<void>;
+  /** An earlier trip to start from. */
+  copy?: TripCopy | null;
+  /** Resolves false when nothing was saved. */
+  onSave: (input: TripInput, deductionMinor: number) => Promise<boolean>;
   onDelete?: () => void;
 }
 
 /** Everything about one trip on one screen, with its deduction worked out as you type. */
-export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormProps) {
+export function TripForm({ trip, measured = null, copy = null, onSave, onDelete }: TripFormProps) {
   const colors = useColors();
   const settings = useSettingsStore((state) => state.settings);
   const trips = useDataStore((state) => state.trips);
   const vehicles = useDataStore((state) => state.vehicles);
+  const places = useDataStore((state) => state.places);
+  const savedTrips = useDataStore((state) => state.savedTrips);
   const unit = settings.distanceUnit;
 
-  const [initial] = useState(() => ({
-    date: trip?.date ?? todayIso(),
-    from: trip?.startLabel ?? '',
-    to: trip?.endLabel ?? '',
-    distance: distanceText(trip?.distanceM ?? measured?.distanceM ?? 0, unit),
-    purpose: trip?.purpose ?? ('business' as TripPurpose),
-    notes: trip?.notes ?? '',
-    vehicleId: trip ? trip.vehicleId : defaultVehicleId(vehicles),
-    clientId: trip?.clientId ?? null,
-  }));
+  const [initial] = useState(() => {
+    const from = trip ?? copy;
+    // A vehicle that is no longer used is not carried over to a new trip.
+    const usable = trip !== null || vehicles.some((candidate) => candidate.id === copy?.vehicleId && !candidate.retired);
+    return {
+      date: trip?.date ?? todayIso(),
+      from: from?.startLabel ?? '',
+      to: from?.endLabel ?? '',
+      distance: distanceText(from?.distanceM ?? measured?.distanceM ?? 0, unit),
+      purpose: from?.purpose ?? ('business' as TripPurpose),
+      notes: from?.notes ?? '',
+      vehicleId: from && usable ? from.vehicleId : defaultVehicleId(vehicles),
+      clientId: from?.clientId ?? null,
+    };
+  });
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Which end of the trip the suggestions are for. Kept when the keyboard closes, so they can still be tapped. */
+  const [end, setEnd] = useState<'from' | 'to' | null>(null);
+  const [keep, setKeep] = useState(false);
   const patch = (next: Partial<typeof initial>) => setValues((current) => ({ ...current, ...next }));
 
   const { metres, error } = checkDistance(values.distance, unit);
@@ -65,6 +83,12 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
   const gps = trip ? trip.source === 'gps' : measured !== null;
   const dirty = measured !== null || Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
 
+  const suggestions = end ? suggestPlaces(trips, places, values[end], values[end === 'from' ? 'to' : 'from']) : [];
+  const before = gps ? null : lastDistance(others, values.from, values.to);
+  const beforeText = before === null ? '' : distanceText(before, unit);
+  const regular = isRegular(savedTrips, { startLabel: values.from, endLabel: values.to, purpose: values.purpose, distanceM: metres });
+  const canKeep = !error && !regular && (values.from.trim() !== '' || values.to.trim() !== '');
+
   const save = async () => {
     setSubmitted(true);
     if (error) {
@@ -73,21 +97,23 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
     }
     setSaving(true);
     try {
-      await onSave(
-        {
-          date: values.date,
-          startLabel: values.from.trim(),
-          endLabel: values.to.trim(),
-          purpose: values.purpose,
-          distanceM: metres,
-          durationS,
-          source: gps ? 'gps' : 'manual',
-          notes: values.notes.trim(),
-          vehicleId: values.vehicleId,
-          clientId: values.clientId,
-        },
-        business ? deduction : 0
-      );
+      const input: TripInput = {
+        date: values.date,
+        startLabel: values.from.trim(),
+        endLabel: values.to.trim(),
+        purpose: values.purpose,
+        distanceM: metres,
+        durationS,
+        source: gps ? 'gps' : 'manual',
+        notes: values.notes.trim(),
+        vehicleId: values.vehicleId,
+        clientId: values.clientId,
+      };
+      const saved = await onSave(input, business ? deduction : 0);
+      if (saved && keep && canKeep) {
+        const { date: _date, durationS: _duration, source: _source, ...template } = input;
+        await useDataStore.getState().add('savedTrips', template);
+      }
     } finally {
       setSaving(false);
     }
@@ -152,6 +178,11 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
         helper={gps ? `Measured by GPS${durationS ? ` in ${formatDuration(durationS)}` : ''}. Adjust it if needed.` : undefined}
         testID="trip-distance"
       />
+      {before !== null && beforeText !== values.distance ? (
+        <View style={styles.wrap}>
+          <Chip label={`Use ${formatDistance(before, unit)}, as last time`} icon="history" onPress={() => patch({ distance: beforeText })} testID="use-last-distance" />
+        </View>
+      ) : null}
       <Segmented<TripPurpose>
         label="Trip purpose"
         value={values.purpose}
@@ -163,12 +194,29 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
       />
       <View style={styles.pair}>
         <View style={styles.flex}>
-          <Field label="From" value={values.from} onChangeText={(from) => patch({ from })} placeholder="Home" maxLength={80} testID="trip-from" />
+          <Field label="From" value={values.from} onChangeText={(from) => patch({ from })} onFocus={() => setEnd('from')} placeholder="Home" maxLength={80} testID="trip-from" />
         </View>
         <View style={styles.flex}>
-          <Field label="To" value={values.to} onChangeText={(to) => patch({ to })} placeholder="Client" maxLength={80} testID="trip-to" />
+          <Field label="To" value={values.to} onChangeText={(to) => patch({ to })} onFocus={() => setEnd('to')} placeholder="Client" maxLength={80} testID="trip-to" />
         </View>
       </View>
+      {end && suggestions.length > 0 ? (
+        <View style={styles.wrap}>
+          {suggestions.map((name) => (
+            <Chip
+              key={name}
+              label={name}
+              icon="map-marker"
+              onPress={() => {
+                patch({ [end]: name });
+                // Straight on to the other end if that is still empty.
+                setEnd(end === 'from' && !values.to.trim() ? 'to' : null);
+              }}
+              testID={`place-${name}`}
+            />
+          ))}
+        </View>
+      ) : null}
       <VehiclePicker value={values.vehicleId} onChange={(vehicleId) => patch({ vehicleId })} />
       <ClientPicker value={values.clientId} onChange={(clientId) => patch({ clientId })} />
       <DateField label="Date" value={values.date} onChange={(date) => patch({ date })} />
@@ -181,6 +229,21 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
         multiline
         testID="trip-notes"
       />
+      {canKeep ? (
+        <View style={styles.wrap}>
+          <Chip label="Keep for one-tap logging" icon={keep ? 'check-bold' : 'repeat'} selected={keep} onPress={() => setKeep(!keep)} testID="trip-keep" />
+        </View>
+      ) : null}
+      {trip ? (
+        <Button
+          label="Log this trip again today"
+          icon="repeat"
+          variant="outlined"
+          onPress={() => repeatTrip(trip, true)}
+          disabled={dirty}
+          testID="trip-repeat"
+        />
+      ) : null}
     </FlowScreen>
   );
 }
@@ -190,4 +253,5 @@ const styles = StyleSheet.create({
   plain: { color: '#000000' },
   pair: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

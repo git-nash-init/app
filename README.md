@@ -13,11 +13,18 @@ contractors. Android and iOS app built with Expo (React Native) and TypeScript.
 |---|---|
 | Setup | Three pages on first run: welcome, region and rate, tax rate. Shown once; replay it from Settings. |
 | Log Mileage | One screen with a live deduction, or a GPS trip timer that measures distance while the app is open and fills it in on the same screen. |
-| Deductions | Each business trip is priced at the official rate for its date: IRS (US), HMRC (UK), CRA (Canada), including the lower tier after 10,000 mi / 5,000 km in a tax year. Any other region uses a custom rate in USD, GBP, CAD, EUR, INR or AUD. |
+| Deductions | Each business trip is priced at the official rate for its date: IRS (US), HMRC (UK), CRA (Canada), including the lower tier after 10,000 mi / 5,000 km in a tax year. UK motorbikes and bicycles get their own HMRC rates. Any other region uses a custom rate in USD, GBP, CAD, EUR, INR or AUD. |
+| India | Rupees with lakh grouping, tax year from 1 April. No official per-km rate exists for self-employed people, so the user picks actual vehicle costs (the work share of fuel and upkeep receipts) or an own rate. GST number and amount are read from bills and listed in the report. |
+| Vehicles | Car, van, motorbike or bicycle, with odometer readings that give the share of driving that was for work. |
+| Regular trips | Suggested places, and trips kept for one-tap logging with Undo. |
+| Clients and jobs | Tag trips and receipts, set what a client pays per mile or km, and export a claim per client. |
+| Income and year | Income, profit after deductions and a rough amount to set aside for tax; month-by-month charts against last year. |
 | Receipts | Camera or photo picker, on-device ML Kit text recognition to prefill merchant, date and total, then one screen to check and categorise. Compressed image kept in app storage. |
 | Dashboard | Business distance, mileage deduction, receipt expenses and estimated tax savings for the month or tax year. |
 | History | Search, filter by type and period, tap to edit or delete. |
 | Export | One screen: period, totals, PDF or CSV. Shared through the phone's share sheet. |
+| Reminders | Local notifications on chosen days. Off by default, no push service. |
+| Backup | One zip with all data and photos through the share sheet. Restoring adds what is missing and overwrites nothing. Never behind an ad. |
 | Ads | AdMob banner on Dashboard and History, rewarded ads for exports and extra scans, one capped interstitial per session, Google UMP consent before any ad loads. |
 
 Everything is stored in SQLite on the device. There is no backend and no account.

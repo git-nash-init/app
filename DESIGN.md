@@ -49,6 +49,7 @@ comes from the font file, so styles never set `fontWeight`.
 | Road scene | `RoadHero`: the car moves along with the month's distance | The 3D road |
 | Odometer | `Odometer`: digits roll when a value changes | The counter at the bottom of the page |
 | Road sign | `Sign`: deduction on a trip, saved confirmation | Rate calculator, gantry |
+| Yearly chart | `YearChart`: thin green bars for this year, grey for last, one month's values in words, and a table view | None |
 | Illustrations | `Art` | Reduced-motion and no-WebGL version, privacy, 404 |
 
 ## Illustrations

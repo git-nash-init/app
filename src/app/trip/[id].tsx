@@ -7,13 +7,15 @@ import { useDataStore } from '@/store/dataStore';
 import { EmptyState, FlowScreen, celebrate, confirm, notify, toast } from '@/ui';
 
 function EditTrip({ trip }: { trip: Trip }) {
-  const save = async (input: TripInput) => {
+  const save = async (input: TripInput): Promise<boolean> => {
     try {
       await useDataStore.getState().edit('trips', trip.id, input);
       leave();
       celebrate('Trip updated.');
+      return true;
     } catch {
       notify('Could not save', 'The trip was not saved. Please try again.');
+      return false;
     }
   };
 

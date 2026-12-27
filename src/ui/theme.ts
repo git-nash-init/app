@@ -32,6 +32,9 @@ const day = {
   onMoney: '#FFFFFF',
   moneyText: '#0B7A3B',
   amber: '#F5A623',
+  /** Chart bars: this year, and the year before it for context. */
+  chart: '#0B7A3B',
+  chartPast: '#8A8A84',
 
   danger: '#B3261E',
   onDanger: '#FFFFFF',
@@ -77,6 +80,8 @@ const night: Colors = {
   onMoney: '#FFFFFF',
   moneyText: '#57C283',
   amber: '#F5A623',
+  chart: '#35A266',
+  chartPast: '#8A8A84',
 
   danger: '#FF9A8C',
   onDanger: '#000000',

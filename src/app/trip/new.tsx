@@ -11,22 +11,24 @@ import { celebrate, notify } from '@/ui';
 
 export default function NewTripScreen() {
   const [measured] = useState(() => useHandoff.getState().trip);
+  const [copy] = useState(() => useHandoff.getState().copy);
   // Taken over by this form, so opening the form again starts empty.
-  useEffect(() => useHandoff.getState().set({ trip: null }), []);
+  useEffect(() => useHandoff.getState().set({ trip: null, copy: null }), []);
 
-  const save = async (input: TripInput, deductionMinor: number) => {
+  const save = async (input: TripInput, deductionMinor: number): Promise<boolean> => {
     try {
       await useDataStore.getState().add('trips', input);
     } catch {
       notify('Could not save', 'The trip was not saved. Please try again.');
-      return;
+      return false;
     }
     leave();
     const { currency } = useSettingsStore.getState().settings;
     celebrate(deductionMinor > 0 ? `Trip saved. ${formatMoney(deductionMinor, currency)} deducted.` : 'Trip saved.');
     // A natural pause: the cap in ads/gating decides whether anything is shown.
     maybeShowInterstitial('log_saved').catch(() => undefined);
+    return true;
   };
 
-  return <TripForm trip={null} measured={measured} onSave={save} />;
+  return <TripForm trip={null} measured={measured} copy={copy} onSave={save} />;
 }

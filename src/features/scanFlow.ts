@@ -1,4 +1,5 @@
 import { parseReceipt, todayIso, type ReceiptInput, type RegionCode, type Settings } from '@/domain';
+import { defaultVehicleId, vehicleForReceipt } from '@/features/EntryTags';
 import { receiptImageUri, storeReceiptImage, type PickedImage } from '@/services/images';
 import { recognizeReceipt } from '@/services/ocr';
 import { useDataStore } from '@/store/dataStore';
@@ -13,21 +14,22 @@ export async function prepareDraft(image: PickedImage, useOcr: boolean, region: 
 }
 
 export function draftToInput(draft: ReceiptScan, settings: Settings): ReceiptInput {
+  const category = draft.parsed?.category ?? 'other';
   return {
     date: draft.parsed?.date ?? todayIso(),
     merchant: draft.parsed?.merchant ?? '',
     amountMinor: draft.parsed?.totalMinor ?? 0,
     currency: settings.currency,
-    category: draft.parsed?.category ?? 'other',
+    category,
     notes: '',
     imageFile: draft.imageFile,
     ocrText: draft.ocrText,
     // Nobody has looked at these values yet; the list shows a "Review" badge until someone does.
     needsReview: true,
-    vehicleId: null,
+    vehicleId: vehicleForReceipt(category, defaultVehicleId(useDataStore.getState().vehicles)),
     clientId: null,
-    gstNumber: null,
-    gstMinor: null,
+    gstNumber: draft.parsed?.gstNumber ?? null,
+    gstMinor: draft.parsed?.gstMinor ?? null,
   };
 }
 

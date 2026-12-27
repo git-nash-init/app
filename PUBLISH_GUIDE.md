@@ -1,8 +1,8 @@
 # MileSnap: publishing and Tier-1 growth guide
 
 How to take this repository to a live Google Play listing with real ads, released in
-every country and tuned for the United States, United Kingdom and Canada. Section 6 covers
-iPhone and the App Store.
+every country and tuned for the United States, United Kingdom, Canada and India. Section 6
+covers iPhone and the App Store.
 
 Console menus are named as they were in December 2026. Google renames them from time to
 time; the page titles in bold are the stable part.
@@ -65,11 +65,12 @@ Accept the declarations and create the app.
 | **Data safety** | See 1.3. |
 | **Advertising ID** | **Yes**, the app uses an advertising ID. Purpose: **Advertising or marketing** (add **Analytics** and **Fraud prevention** if offered). The AdMob SDK adds the `AD_ID` permission automatically. |
 | **Government apps** | No. |
-| **Financial features** | "My app doesn't provide any financial features." MileSnap records expenses; it does not lend, bank, trade or give regulated advice. |
+| **Financial features** | "My app doesn't provide any financial features." MileSnap records expenses and income and shows estimates; it does not lend, bank, trade or give regulated advice. |
 | **Health** | No health features. |
 
-Permissions: the build requests only Camera and foreground Location (precise and
-approximate). It blocks background location, storage, microphone and overlay
+Permissions: the build requests only Camera, foreground Location (precise and
+approximate) and Notifications (asked for when the user switches reminders on, and used only
+for reminders the phone makes itself). It blocks background location, storage, microphone and overlay
 permissions, so the **Location permissions** and **Photo and video permissions**
 declaration forms do not appear. If Play does ask, the answers are: location is used only
 while the trip timer is on screen; photos come from the Android photo picker.
@@ -77,8 +78,9 @@ while the trip timer is on screen; photos come from the Android photo picker.
 ### 1.3 Data safety form
 
 Play's definitions matter here: data is **collected** only if it leaves the device.
-Trips, receipts, receipt photos and the GPS readings stay on the phone, so they are **not**
-declared. What is declared is what Google's SDKs inside the app transmit.
+Trips, receipts, receipt photos, income, clients and the GPS readings stay on the phone, so
+they are **not** declared. Reports and backup files leave it only when the user shares them,
+which Play does not count as collection by the app. What is declared is what Google's SDKs inside the app transmit.
 
 Top-level questions:
 
@@ -137,20 +139,26 @@ MILEAGE LOG
 • Optional GPS trip timer measures the distance while the app is open
 • Deduction calculated automatically for every business trip
 • IRS (US), HMRC (UK) and CRA (Canada) rates built in, or set your own
+• Keep a regular trip and log it again with one tap
+• Cars, vans, motorbikes and bicycles, with odometer readings
 
 RECEIPT SCANNER
 • Snap a receipt and the merchant, date and total are filled in for you
 • Text is read on your phone. Your receipts are not uploaded
-• Sort into Fuel, Meals, Tools, Supplies, Software and Other
+• Sort into Fuel, Vehicle upkeep, Tolls and parking, Meals, Tools, Supplies, Software and Other
 
 TAX-TIME REPORTS
 • Monthly and tax-year summaries with estimated tax savings
 • Export a clean PDF or CSV for your accountant or your own records
+• Make a separate claim for each client
+• Log income and see roughly what to set aside for tax
+• Compare this year with last year, month by month
 • Search and edit your full history
 
 PRIVATE BY DESIGN
 • Works offline. No account, no sign-up
 • Your log stays on your device
+• Save a backup file, photos included, and restore it on a new phone, free
 
 MileSnap is free and supported by ads. Exporting a report or scanning more than five receipts a day asks you to watch one short ad.
 
@@ -270,8 +278,9 @@ Countries / regions › Add countries / regions › select all › Save**. Do th
 closed-testing track so testers anywhere can install.
 
 The app handles any region without extra work: the US, UK and Canada get official rates;
-every other country starts in "Other" with a custom rate, the local distance unit, and
-EUR, INR or AUD picked from the device where they apply.
+India gets rupees, a tax year from 1 April, GST on receipts and a choice between actual
+vehicle costs and an own rate per km; every other country starts in "Somewhere else" with a
+custom rate, the local distance unit, and EUR or AUD picked from the device where they apply.
 
 ### 3.2 Two tools, two purposes
 
@@ -281,19 +290,20 @@ EUR, INR or AUD picked from the device where they apply.
 | **Custom store listings** | The user's country | Market-specific message and screenshots: the tax authority, currency and season. |
 
 Add both. A user in the UK with an en-GB phone sees the UK custom listing; the en-GB
-translation catches British-English users elsewhere (Ireland, Australia, India).
+translation catches British-English users elsewhere (Ireland, Australia).
 
 **Translations:** Main store listing › Manage translations › add **English (United
 Kingdom) – en-GB** and **English (Canada) – en-CA**, then paste the adapted text below.
 
 **Custom store listings:** Grow users › Store presence › Store listings › **Create custom
-store listing**. Create three, each targeted by **Country / region**:
+store listing**. Create four, each targeted by **Country / region**:
 
 | Listing name | Target country | Base language |
 |---|---|---|
 | `us-irs` | United States | en-US |
 | `uk-hmrc` | United Kingdom | en-GB |
 | `ca-cra` | Canada | en-CA (add fr-CA later if you translate the app) |
+| `in-gst` | India | en-IN |
 
 ### 3.3 Copy and screenshots per market
 
@@ -310,6 +320,21 @@ To capture each set: in a debug build open **Settings › Region**, pick the cou
 screenshot Dashboard, the trip page, Receipts and the export summary. Dates switch format with the
 region as well (month-first for the US and Canada, day-first for the UK).
 
+**India (`in-gst`)**, in the same rows:
+
+| Field | Text |
+|---|---|
+| App name (≤30) | `MileSnap: Km Log & Bills` |
+| Short description (≤80) | `Free km log & bill scanner. Actual costs or your own ₹/km. GST noted. PDF, CSV` |
+| First lines of description | `…log business kilometres by car, bike or scooter, scan bills with the GST number and amount, and see the work share of your fuel and upkeep. India has no official per-kilometre rate for self-employed people, so MileSnap never shows one: use your actual costs, or your own rate.` |
+| Words to use | kilometres, km, petrol, bike, scooter, bills, GST, freelancer, gig worker, delivery partner, ITR, chartered accountant, financial year |
+| Spelling | personalised, organise, kilometres |
+| Screenshots | Region India: `₹1,25,000.00`, km, "Tax year 2026-27", a bill with its GST number, the odometer page |
+
+Have a chartered accountant read the India wording in the app and this listing before you
+publish. Two things matter most: people on the presumptive scheme cannot claim vehicle costs
+as well, and the app lists GST without saying whether it can be claimed.
+
 Only name a tax authority to describe the rate the app applies. Do not imply that the
 IRS, HMRC or the CRA endorse the app, and do not use their logos; Play removes listings
 that suggest government affiliation.
@@ -324,6 +349,7 @@ screenshot shortly before each peak.
 | US | January to 15 April; smaller peaks before quarterly estimated-tax dates (15 Apr, 15 Jun, 15 Sep, 15 Jan) | "Tax season ready", "Export your mileage log for Schedule C" |
 | UK | December to 31 January (Self Assessment deadline); again around 5 April (tax-year end) | "Self Assessment ready", "New tax year, new log" |
 | Canada | February to 30 April (payment deadline); self-employed filing by 15 June | "CRA-ready mileage log", "Tax-time report in one tap" |
+| India | June to 31 August ([business returns without an audit](https://www.dailypioneer.com/news/non-audit-taxpayers-asked-to-file-itr-by-august-31)); again around 1 April (new tax year) | "ITR season ready", "New tax year, new km log" |
 
 A new mileage rate is itself a reason to update: add the period in
 `src/domain/regions.ts`, release, and mention the new rate in "What's new".
@@ -445,7 +471,12 @@ the two are signed with different keys and Android will not install one over the
 - [ ] Export: choose a period; PDF and CSV both open the share sheet after a rewarded ad; the PDF reads correctly.
 - [ ] Saving four entries in one session shows at most one interstitial, never on launch.
 - [ ] Turn on airplane mode: logging, scanning and export all still work.
-- [ ] Settings › Delete all trips and receipts empties the app.
+- [ ] Settings › Region › India: scan a real petrol bill and a restaurant bill. The rupee total, GST number and GST amount are filled in.
+- [ ] Settings › Vehicles: add two odometer readings; the work share on the Dashboard follows them.
+- [ ] Keep a trip, then log it again with one tap on Log Mileage. **Undo** removes it.
+- [ ] Settings › Reminders: allow notifications, set a time two minutes ahead, lock the phone; the reminder arrives. Restart the phone; the next one still arrives.
+- [ ] Settings › Backup: save the file to Google Drive, delete everything, restore it: entries and photos are back.
+- [ ] Settings › Delete everything I logged empties the app.
 
 ### 4.5 Closed testing (required for new personal accounts)
 
@@ -483,6 +514,9 @@ ads (and then do not tap them).
 | A tax authority publishes a new rate | Append a dated period in `src/domain/regions.ts`, update `RATES_REVIEWED_ON`, rebuild the website (it reads the same table), release. |
 | Each Play target-API deadline (yearly, usually 31 August) | Upgrade the Expo SDK (`npx expo install expo@latest --fix`), rebuild, test, release. |
 | You add any feature that sends user data off the device | Update the privacy policy and the Data safety form **before** releasing it. |
+
+India needs no yearly rate, but recheck once a year that no official per-kilometre rate for
+self-employed people has appeared, and that the presumptive-scheme note still holds.
 
 Rates in this version were checked on 26 December 2026. At that date the IRS had not
 published a 2027 standard mileage rate, so US trips dated in 2027 use $0.76 per mile until a

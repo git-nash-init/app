@@ -7,7 +7,10 @@ import { useAdsStore } from '@/ads/store';
 import { appConfig } from '@/config';
 import { seedSampleData } from '@/db/seed';
 import { CurrencyAndUnits, RateSettings, RegionPicker, TaxRatePicker } from '@/features/setup';
+import { describeReminders } from '@/domain';
+import { usesTwelveHours } from '@/services/reminders';
 import { useDataStore } from '@/store/dataStore';
+import { useRemindersStore } from '@/store/remindersStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Button, Card, Divider, ListRow, ROW_INSET, SceneArt, Screen, SectionHeader, Text, confirm, notify, space, toast } from '@/ui';
 
@@ -16,6 +19,9 @@ export default function SettingsScreen() {
   const privacyOptionsRequired = useAdsStore((state) => state.privacyOptionsRequired);
   const entryCount = useDataStore((state) => state.trips.length + state.receipts.length + state.income.length);
   const vehicles = useDataStore((state) => state.vehicles);
+  const clients = useDataStore((state) => state.clients).filter((client) => !client.retired);
+  const regularCount = useDataStore((state) => state.savedTrips.length);
+  const reminders = useRemindersStore((state) => state.reminders);
   const vehicleNames = vehicles
     .filter((vehicle) => !vehicle.retired)
     .map((vehicle) => vehicle.name)
@@ -70,6 +76,33 @@ export default function SettingsScreen() {
           chevron
           testID="open-vehicles"
         />
+        <Divider inset={ROW_INSET} />
+        <ListRow
+          icon="account-group"
+          title="Clients and jobs"
+          subtitle={clients.map((client) => client.name).join(', ') || 'A separate report for each one'}
+          onPress={() => router.push('/clients')}
+          chevron
+          testID="open-clients"
+        />
+        <Divider inset={ROW_INSET} />
+        <ListRow
+          icon="repeat"
+          title="Regular trips and places"
+          subtitle={regularCount > 0 ? `${regularCount} ${regularCount === 1 ? 'trip' : 'trips'} to log with one tap` : 'Log a trip you drive often with one tap'}
+          onPress={() => router.push('/regular')}
+          chevron
+          testID="open-regular"
+        />
+        <Divider inset={ROW_INSET} />
+        <ListRow
+          icon="bell"
+          title="Reminders"
+          subtitle={describeReminders(reminders, usesTwelveHours())}
+          onPress={() => router.push('/reminders')}
+          chevron
+          testID="open-reminders"
+        />
       </Card>
 
       <SectionHeader title="Tax rate" />
@@ -109,17 +142,20 @@ export default function SettingsScreen() {
       </Card>
 
       <SectionHeader title="Your data" />
+      <Card padded={false}>
+        <ListRow icon="content-save" title="Backup and restore" subtitle="Keep a copy off this phone" onPress={() => router.push('/backup')} chevron testID="open-backup" />
+      </Card>
       <Button label="Make a tax report" icon="file-document" variant="dark" onPress={() => router.push('/export')} />
       <Button
         label="Delete everything I logged"
         icon="trash-can-outline"
         variant="danger"
         onPress={() => deleteEverything().catch(() => undefined)}
-        disabled={entryCount === 0}
+        disabled={entryCount + vehicles.length + clients.length + regularCount === 0}
         testID="delete-all"
       />
       <Text variant="small" color="textMuted">
-        Uninstalling MileSnap also deletes everything. Export a report first if you need a copy.
+        Uninstalling MileSnap also deletes everything. Save a backup first.
       </Text>
 
       {__DEV__ ? (

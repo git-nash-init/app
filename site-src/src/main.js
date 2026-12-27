@@ -15,13 +15,19 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 
 const now = new Date();
 const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-const LOCALE = { US: 'en-US', GB: 'en-GB', CA: 'en-CA' };
+const LOCALE = { US: 'en-US', GB: 'en-GB', CA: 'en-CA', IN: 'en-IN' };
 const LONG = { mi: 'miles', km: 'kilometres' };
 let region = 'US';
 
 const money = (value, digits, code = region) =>
   new Intl.NumberFormat(LOCALE[code], { style: 'currency', currency: REGIONS[code].currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
-const current = (code) => periodFor(REGIONS[code].schedule, today);
+/** India has no official rate, so visitors type their own; the 10 it starts with is only an example. */
+const ownRate = $('#own-rate');
+const typedRate = () => {
+  const value = Number(ownRate.value.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+};
+const current = (code) => (REGIONS[code].schedule ? periodFor(REGIONS[code].schedule, today) : { from: null, tiers: [{ upTo: null, rate: typedRate() }] });
 const coins = (rate, code) => `${Math.round(rate * 1000) / 10}${code === 'GB' ? 'p' : '¢'}`;
 
 const slider = $('#distance');
@@ -33,9 +39,14 @@ function calculate(animated = true) {
   $('#distance-out').textContent = `${distance.toLocaleString(LOCALE[region])} ${LONG[distanceUnit]}`;
   slider.setAttribute('aria-valuetext', $('#distance-out').textContent);
   const per = distanceUnit === 'mi' ? 'mile' : 'kilometre';
-  const since = new Date(`${from}T00:00:00`).toLocaleDateString(LOCALE[region], { year: 'numeric', month: 'long', day: 'numeric' });
+  ownRate.closest('.own-rate').hidden = from !== null;
+  $('#elsewhere').hidden = from === null;
+  $('#result-label').textContent = from ? 'Deduction' : 'At your rate';
+  const since = from && new Date(`${from}T00:00:00`).toLocaleDateString(LOCALE[region], { year: 'numeric', month: 'long', day: 'numeric' });
   $('#rate-note').textContent =
-    tiers.length > 1
+    !from
+      ? 'India has no official rate for self-employed people. ₹10 is only an example. In the app you can also use the work share of your real fuel and upkeep bills.'
+      : tiers.length > 1
       ? `${coins(tiers[0].rate, region)} per ${per} for the first ${tiers[0].upTo.toLocaleString(LOCALE[region])}, then ${coins(tiers[1].rate, region)}. ${rateName} from ${since}.`
       : `${coins(tiers[0].rate, region)} per ${per}, ${rateName} from ${since}.`;
   gsap.to(shown, {
@@ -47,6 +58,10 @@ function calculate(animated = true) {
   });
 }
 slider.addEventListener('input', () => calculate());
+ownRate.addEventListener('input', () => {
+  calculate();
+  meter(driven);
+});
 $$('input[name=region]').forEach((input) =>
   input.addEventListener('change', () => {
     region = input.value;
@@ -112,7 +127,7 @@ function reveal() {
 function panels() {
   $$('.panel').forEach((panel) => {
     const phone = panel.querySelector('.phone');
-    const parts = panel.querySelectorAll('h2, p, .tags, .regions, .slider, input[type=range]');
+    const parts = panel.querySelectorAll('h2, p, .tags, .regions, .slider, .own-rate, input[type=range]');
     gsap
       .timeline({ scrollTrigger: { trigger: panel.closest('.chapter'), start: 'top 40%', end: 'bottom 45%', toggleActions: 'play reverse play reverse' } })
       .fromTo(panel, { yPercent: 18, rotation: panel.closest('.right') ? 2.4 : -2.4, autoAlpha: 0 }, { yPercent: 0, rotation: 0, autoAlpha: 1, duration: 0.6, ease: 'back.out(1.5)' })
