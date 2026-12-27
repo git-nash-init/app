@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
-import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { BackHandler, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton, type ButtonVariant, type IconName } from './Button';
@@ -71,6 +71,7 @@ export interface FlowScreenProps extends TopBarProps {
   hero?: ReactNode;
   /** The page's main action, pinned at the bottom. */
   primary?: FlowAction;
+  /** Below it, and out of the way while typing: the keyboard leaves little room as it is. */
   secondary?: FlowAction;
   children?: ReactNode;
 }
@@ -80,6 +81,12 @@ export function FlowScreen({ heading, lead, hero, primary, secondary, children, 
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { onBack } = bar;
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    const subscriptions = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, []);
 
   // Android's back gesture does what the button in the bar does, so a half-filled form still asks first.
   useEffect(() => {
@@ -112,7 +119,7 @@ export function FlowScreen({ heading, lead, hero, primary, secondary, children, 
         <View style={[styles.footer, { borderTopColor: colors.hairline, paddingBottom: insets.bottom + space.sm }]}>
           <View style={styles.footerColumn}>
             {primary ? <Button variant={primary.variant ?? 'filled'} {...primary} /> : null}
-            {secondary ? <Button variant={secondary.variant ?? 'text'} {...secondary} /> : null}
+            {secondary && !(typing && primary) ? <Button variant={secondary.variant ?? 'text'} {...secondary} /> : null}
           </View>
         </View>
       ) : (

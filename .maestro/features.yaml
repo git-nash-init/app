@@ -43,6 +43,10 @@ appId: com.milesnap.app
 - tapOn:
     id: odometer-reading
 - inputText: '12400'
+- scrollUntilVisible:
+    element:
+      id: odometer-add
+    direction: DOWN
 - tapOn:
     id: odometer-add
 - scrollUntilVisible:

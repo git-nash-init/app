@@ -23,31 +23,53 @@ import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Button, Card, Chip, DateField, Divider, EmptyState, Field, FlowScreen, IconButton, SectionHeader, Text, confirm, haptic, notify, space, toast } from '@/ui';
 
-/** Readings are saved one by one as they are added, apart from the vehicle's own fields. */
-function Odometer({ vehicle }: { vehicle: Vehicle }) {
+/** The reading being typed. It belongs to the page, so saving the vehicle cannot lose it. */
+function useReadingDraft(vehicle: Vehicle | null) {
   const unit = useSettingsStore((state) => state.settings.distanceUnit);
   const all = useDataStore((state) => state.readings);
-  const readings = all.filter((reading) => reading.vehicleId === vehicle.id);
+  const readings = all.filter((reading) => reading.vehicleId === vehicle?.id);
   const [text, setText] = useState('');
   const [date, setDate] = useState(todayIso());
   const [error, setError] = useState<string | null>(null);
 
-  const add = async () => {
+  /** False when the reading could not be saved; the reason is then on screen. */
+  const add = async (): Promise<boolean> => {
+    if (!vehicle) return true;
     const checked = checkReading(text, date, unit, readings);
     if (checked.error) {
       setError(checked.error);
       haptic('warning');
-      return;
+      return false;
     }
     try {
       await useDataStore.getState().add('readings', { vehicleId: vehicle.id, date, readingM: checked.metres });
       setText('');
       setError(null);
       toast('Reading added');
+      return true;
     } catch {
       notify('Could not save', 'The reading was not saved. Please try again.');
+      return false;
     }
   };
+
+  return {
+    unit,
+    readings,
+    text,
+    date,
+    setDate,
+    error,
+    add,
+    type: (next: string) => {
+      setText(next);
+      setError(null);
+    },
+  };
+}
+
+function Odometer({ draft }: { draft: ReturnType<typeof useReadingDraft> }) {
+  const { unit, readings, text, date, setDate, error, add, type } = draft;
 
   const remove = async (reading: OdometerReading) => {
     const ok = await confirm({
@@ -65,10 +87,8 @@ function Odometer({ vehicle }: { vehicle: Vehicle }) {
       <Field
         label={`Reading in ${unitLabel(unit, 'long')}`}
         value={text}
-        onChangeText={(next) => {
-          setText(next);
-          setError(null);
-        }}
+        onChangeText={type}
+        onSubmitEditing={() => add().catch(() => undefined)}
         keyboardType="decimal-pad"
         placeholder="What the dashboard shows"
         suffix={unit}
@@ -122,6 +142,7 @@ function VehicleForm({ vehicle }: { vehicle: Vehicle | null }) {
   const [values, setValues] = useState<Pick<Vehicle, 'name' | 'kind' | 'isDefault'> & { rate: string }>(initial);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const reading = useReadingDraft(vehicle);
   const patch = (next: Partial<typeof values>) => setValues((current) => ({ ...current, ...next }));
 
   const perUnit = unitLabel(settings.distanceUnit, 'long').replace(/s$/, '');
@@ -129,7 +150,7 @@ function VehicleForm({ vehicle }: { vehicle: Vehicle | null }) {
   const rateError = values.rate.trim() !== '' && ownRate === null ? `Enter an amount per ${perUnit}` : null;
   // The kind already says enough for someone with one vehicle.
   const name = values.name.trim() || VEHICLE_LABEL[values.kind];
-  const dirty = Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
+  const dirty = reading.text.trim() !== '' || Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
   const warning = missingRate(settings, { id: 0, kind: values.kind, ownRate } as Vehicle);
 
   const save = async (retired = false) => {
@@ -140,6 +161,7 @@ function VehicleForm({ vehicle }: { vehicle: Vehicle | null }) {
     }
     setSaving(true);
     try {
+      if (!retired && reading.text.trim() !== '' && !(await reading.add())) return;
       await useDataStore.getState().saveVehicle(vehicle?.id ?? null, { name, kind: values.kind, ownRate, isDefault: values.isDefault && !retired, retired });
       leave();
       toast(vehicle ? 'Vehicle updated' : `${name} added`);
@@ -238,7 +260,7 @@ function VehicleForm({ vehicle }: { vehicle: Vehicle | null }) {
           testID="vehicle-default"
         />
       ) : null}
-      {vehicle ? <Odometer vehicle={vehicle} /> : null}
+      {vehicle ? <Odometer draft={reading} /> : null}
       {!vehicle && others.length === 0 ? (
         <Text variant="small" color="textMuted">
           Trips and fuel receipts you have already logged will belong to this vehicle.
