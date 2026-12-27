@@ -1,0 +1,56 @@
+# A new phone: restore a backup of 22 entries and one photo, picked with Android's own file
+# picker. run-android.sh puts the file in Downloads first. Android only.
+appId: com.milesnap.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: onboarding-skip
+    timeout: 60000
+- tapOn:
+    id: onboarding-skip
+- extendedWaitUntil:
+    visible:
+      id: tab-settings
+    timeout: 30000
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: open-backup
+    direction: DOWN
+- tapOn:
+    id: open-backup
+- tapOn:
+    id: backup-restore
+- extendedWaitUntil:
+    visible: '(?i).*(show roots|recent|download).*'
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible: 'milesnap-backup-test.*'
+    commands:
+      - tapOn: 'Show roots'
+      - tapOn: 'Downloads'
+- takeScreenshot: 40-file-picker
+- tapOn: 'milesnap-backup-test.*'
+- extendedWaitUntil:
+    visible: '.*22 entries added.*'
+    timeout: 30000
+- takeScreenshot: 41-restored
+- assertNotVisible: '.*missing from the file.*'
+- tapOn: '(?i)ok'
+- tapOn:
+    id: flow-back
+- tapOn:
+    id: tab-receipts
+- scrollUntilVisible:
+    element: '.*Restored Fuel Stop.*'
+    direction: DOWN
+- tapOn: '.*Restored Fuel Stop.*'
+- extendedWaitUntil:
+    visible:
+      id: receipt-amount
+    timeout: 10000
+- takeScreenshot: 42-restored-photo

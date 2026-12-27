@@ -49,6 +49,9 @@ if [ $status -eq 0 ]; then
   adb shell dumpsys gfxinfo $APP | sed -n '/Total frames/,/99th/p' | tee "$OUT/frames.txt"
   run export-offline
   run features
+  adb push "$FLOWS/fixtures/milesnap-backup-test.zip" /sdcard/Download/
+  adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null || true
+  run restore
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"
