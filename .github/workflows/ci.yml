@@ -194,7 +194,7 @@ jobs:
     name: iOS app
     needs: checks
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -229,6 +229,30 @@ jobs:
           name: milesnap-test-ipa
           path: milesnap-test.ipa
           retention-days: 7
+
+  # Apart from the .ipa, because it takes about an hour and publishing does not depend on it.
+  ios-simulator:
+    name: iPhone simulator run
+    needs: checks
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --clean --no-install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install pods
+        working-directory: ios
+        run: pod install
       # ML Kit has no simulator build for Apple silicon, so this one runs as Intel code.
       - name: Try the app in the iPhone simulator
         continue-on-error: true
