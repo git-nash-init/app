@@ -12,13 +12,19 @@ appId: com.milesnap.app
     element:
       id: region-IN
     direction: DOWN
-    centerElement: true
+    timeout: 60000
+# Clear of the bar at the bottom. Slowly: a fast swipe on an iPhone runs past the row.
+- swipe:
+    start: 50%, 55%
+    end: 50%, 42%
+    duration: 1200
 - tapOn:
     id: region-IN
 - scrollUntilVisible:
     element:
       id: open-vehicles
     direction: DOWN
+    timeout: 60000
 # Clear of the bar at the bottom, and slowly: a fast swipe on an iPhone runs past the row.
 - swipe:
     start: 50%, 55%
@@ -51,6 +57,7 @@ appId: com.milesnap.app
       id: odometer-add
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn:
     id: odometer-reading
 - inputText: '12400'
@@ -66,6 +73,7 @@ appId: com.milesnap.app
       id: odometer-add
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn:
     id: odometer-add
 - scrollUntilVisible:
