@@ -27,21 +27,24 @@ const TRACKER_ERROR: Record<TrackerError, { title: string; body: string; setting
   },
 };
 
-function useElapsedSeconds(startedAt: number | null): number {
+/** Ticks by itself, so the page and its buttons are not redrawn every second. */
+function TripClock({ startedAt }: { startedAt: number }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (startedAt === null) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [startedAt]);
-  return startedAt === null ? 0 : Math.max(0, Math.round((now - startedAt) / 1000));
+  }, []);
+  return (
+    <Text variant="headline" color="onPrimary" tabular testID="tracker-time">
+      {formatDuration(Math.max(0, Math.round((now - startedAt) / 1000)))}
+    </Text>
+  );
 }
 
 export default function TrackTripScreen() {
   const colors = useColors();
   const unit = useSettingsStore((state) => state.settings.distanceUnit);
   const tracker = useTripTracker();
-  const elapsed = useElapsedSeconds(tracker.startedAt);
   const { tracking, start } = tracker;
 
   // Opening this page is the request to start: the location prompt appears here, in context.
@@ -117,9 +120,7 @@ export default function TrackTripScreen() {
                 {unit}
               </Text>
             </View>
-            <Text variant="headline" color="onPrimary" tabular testID="tracker-time">
-              {formatDuration(elapsed)}
-            </Text>
+            {tracker.startedAt !== null ? <TripClock startedAt={tracker.startedAt} /> : null}
           </View>
           {/* The car crosses the road once per mile or kilometre. */}
           <Road progress={distance - whole} marker={`${whole + 1} ${unit}`} />

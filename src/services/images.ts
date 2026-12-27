@@ -51,7 +51,7 @@ function receiptsDirectory(): Directory {
 
 /**
  * Downscales and re-encodes a picked image, then stores it in the app's private
- * documents directory. Returns the stored file's URI. The original is left untouched.
+ * documents directory. Returns the stored file's name. The original is left untouched.
  */
 export async function storeReceiptImage(image: PickedImage): Promise<string> {
   const context = ImageManipulator.manipulate(image.uri);
@@ -66,7 +66,7 @@ export async function storeReceiptImage(image: PickedImage): Promise<string> {
       const destination = new File(receiptsDirectory(), `${newUuid()}.jpg`);
       await new File(saved.uri).move(destination);
       await storeThumbnail(image, destination).catch(() => undefined);
-      return destination.uri;
+      return destination.name;
     } finally {
       rendered.release();
     }
@@ -98,10 +98,16 @@ async function storeThumbnail(image: PickedImage, original: File): Promise<void>
 
 const thumbnails = new Map<string, string>();
 
+/** Where a stored photo is right now. Only its name is saved, because iOS can move the folder when the app updates. */
+export function receiptImageUri(file: string): string {
+  return new File(receiptsDirectory(), file).uri;
+}
+
 /** The small copy used in lists, or the photo itself for receipts saved before small copies existed. */
-export function receiptThumbnail(uri: string): string {
-  const known = thumbnails.get(uri);
+export function receiptThumbnail(name: string): string {
+  const known = thumbnails.get(name);
   if (known) return known;
+  const uri = receiptImageUri(name);
   let result = uri;
   try {
     const file = thumbnailFor(uri);
@@ -109,19 +115,24 @@ export function receiptThumbnail(uri: string): string {
   } catch {
     // Not a stored file (browser preview): show the image as it is.
   }
-  thumbnails.set(uri, result);
+  thumbnails.set(name, result);
   return result;
 }
 
+/** Names this app gives its photos. Anything else, such as a path out of the folder, is refused. */
+export function isPhotoName(name: string): boolean {
+  return /^[A-Za-z0-9_-]+\.jpg$/.test(name);
+}
+
 /** Best effort: a missing file is not an error. Only ever deletes inside the receipts directory. */
-export function deleteReceiptImage(uri: string): void {
+export function deleteReceiptImage(name: string): void {
+  if (!isPhotoName(name)) return;
   try {
-    const file = new File(uri);
-    if (file.parentDirectory.uri.replace(/\/$/, '') !== receiptsDirectory().uri.replace(/\/$/, '')) return;
+    const file = new File(receiptsDirectory(), name);
     if (file.exists) file.delete();
-    const thumbnail = thumbnailFor(uri);
+    const thumbnail = thumbnailFor(file.uri);
     if (thumbnail.exists) thumbnail.delete();
-    thumbnails.delete(uri);
+    thumbnails.delete(name);
   } catch {
     // Nothing useful to do; the database row is already gone.
   }

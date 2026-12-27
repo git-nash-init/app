@@ -19,10 +19,3 @@ export async function kvSet<T>(key: string, value: T): Promise<void> {
     [key, JSON.stringify(value)]
   );
 }
-
-export async function wipeAllData(): Promise<void> {
-  const db = await getDb();
-  await db.withTransactionAsync(async () => {
-    await db.execAsync('DELETE FROM trips; DELETE FROM receipts;');
-  });
-}

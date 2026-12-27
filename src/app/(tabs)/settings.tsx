@@ -14,7 +14,12 @@ import { Button, Card, Divider, ListRow, ROW_INSET, SceneArt, Screen, SectionHea
 export default function SettingsScreen() {
   const settings = useSettingsStore((state) => state.settings);
   const privacyOptionsRequired = useAdsStore((state) => state.privacyOptionsRequired);
-  const entryCount = useDataStore((state) => state.trips.length + state.receipts.length);
+  const entryCount = useDataStore((state) => state.trips.length + state.receipts.length + state.income.length);
+  const vehicles = useDataStore((state) => state.vehicles);
+  const vehicleNames = vehicles
+    .filter((vehicle) => !vehicle.retired)
+    .map((vehicle) => vehicle.name)
+    .join(', ');
 
   const openPrivacyPolicy = () => {
     if (!appConfig.privacyPolicyUrl) return;
@@ -27,8 +32,8 @@ export default function SettingsScreen() {
 
   const deleteEverything = async () => {
     const ok = await confirm({
-      title: 'Delete all trips and receipts?',
-      message: `This permanently removes ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} and every receipt photo from this device. This cannot be undone.`,
+      title: 'Delete everything you logged?',
+      message: `This permanently removes ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}, every receipt photo, and your vehicles, clients and saved trips from this device. This cannot be undone.`,
       confirmLabel: 'Delete everything',
       destructive: true,
     });
@@ -52,8 +57,20 @@ export default function SettingsScreen() {
       <SectionHeader title="Where you work" />
       <RegionPicker />
 
-      <SectionHeader title="Mileage rate" />
+      <SectionHeader title={settings.region === 'IN' ? 'How driving counts' : 'Mileage rate'} />
       <RateSettings key={settings.region} />
+
+      <SectionHeader title="Your records" />
+      <Card padded={false}>
+        <ListRow
+          icon="car"
+          title="Vehicles and odometer"
+          subtitle={vehicleNames || 'Car, van, motorbike or bicycle'}
+          onPress={() => router.push('/vehicles')}
+          chevron
+          testID="open-vehicles"
+        />
+      </Card>
 
       <SectionHeader title="Tax rate" />
       <TaxRatePicker key={`tax-${settings.region}`} />
@@ -62,7 +79,7 @@ export default function SettingsScreen() {
       </Text>
 
       {/* With a custom rate these sit next to the rate itself, above. */}
-      {settings.rateMode === 'regional' && settings.region !== 'OTHER' ? (
+      {(settings.rateMode === 'regional' || settings.region === 'IN') ? (
         <>
           <SectionHeader title="Currency and units" />
           <CurrencyAndUnits />
@@ -94,7 +111,7 @@ export default function SettingsScreen() {
       <SectionHeader title="Your data" />
       <Button label="Make a tax report" icon="file-document" variant="dark" onPress={() => router.push('/export')} />
       <Button
-        label="Delete all trips and receipts"
+        label="Delete everything I logged"
         icon="trash-can-outline"
         variant="danger"
         onPress={() => deleteEverything().catch(() => undefined)}

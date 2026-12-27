@@ -1,0 +1,60 @@
+# Starts, stops and types ten times in a row, because taps and typing were lost now and then in the
+# iPhone simulator. Counts problems instead of stopping at the first: look for "LOST" in the log.
+appId: com.milesnap.app
+---
+- launchApp:
+    stopApp: true
+- repeat:
+    times: 10
+    commands:
+      - tapOn:
+          id: tab-mileage
+      - tapOn:
+          id: track-trip
+      - extendedWaitUntil:
+          visible:
+            id: tracker-stop
+          timeout: 20000
+      - travel:
+          points:
+            - 40.0000,-75.0000
+            - 40.0020,-75.0000
+          speed: 45
+      - tapOn:
+          id: tracker-stop
+      - extendedWaitUntil:
+          visible:
+            id: trip-save
+          timeout: 6000
+          optional: true
+          label: 'LOST TAP on Stop and save'
+      - runFlow:
+          when:
+            visible:
+              id: tracker-stop
+          commands:
+            - takeScreenshot: lost-tap
+            - tapOn:
+                id: tracker-stop
+      - extendedWaitUntil:
+          visible:
+            id: trip-save
+          timeout: 10000
+      - tapOn:
+          id: trip-from
+      - inputText: 'Home office'
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - assertVisible:
+          text: '(?s).*Home office.*'
+          optional: true
+          label: 'LOST TEXT in From'
+      - tapOn:
+          id: flow-close
+      - tapOn:
+          text: '^Discard$'
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: tab-mileage
+          timeout: 10000

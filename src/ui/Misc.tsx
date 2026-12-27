@@ -105,5 +105,6 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', gap: space.xs, flex: 1, alignItems: 'center' },
   dash: { flex: 1, height: 7 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.md },
-  lineValue: { flexShrink: 1, textAlign: 'right' },
+  // The label gives way, so a minus sign is never left on a line of its own.
+  lineValue: { flexShrink: 0, textAlign: 'right' },
 });

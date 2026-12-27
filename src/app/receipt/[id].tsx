@@ -9,7 +9,7 @@ import { EmptyState, FlowScreen, celebrate, confirm, notify, toast } from '@/ui'
 function EditReceipt({ receipt }: { receipt: Receipt }) {
   const save = async (input: ReceiptInput) => {
     try {
-      await useDataStore.getState().editReceipt(receipt.id, input);
+      await useDataStore.getState().edit('receipts', receipt.id, input);
       leave();
       celebrate(receipt.needsReview ? 'Receipt confirmed.' : 'Receipt updated.');
     } catch {
@@ -27,7 +27,7 @@ function EditReceipt({ receipt }: { receipt: Receipt }) {
     if (!ok) return;
     try {
       leave();
-      await useDataStore.getState().removeReceipt(receipt.id);
+      await useDataStore.getState().remove('receipts', receipt.id);
       toast('Receipt deleted');
     } catch {
       notify('Could not delete', 'The receipt was not deleted. Please try again.');

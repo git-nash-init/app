@@ -24,4 +24,7 @@ xcrun simctl install "$DEVICE" ios/build-sim/Build/Products/Release-iphonesimula
   find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
   exit 1
 }
+status=0
+(cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-repeat" "$FLOWS/repeat-trips.yaml") || status=1
 bash "$FLOWS/contact-sheet.sh" "$OUT"
+exit $status

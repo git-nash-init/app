@@ -40,6 +40,7 @@ export async function finishSetup(then?: () => void): Promise<void> {
 
 function describe(code: RegionCode): string {
   const preset = REGIONS[code];
+  if (code === 'IN') return 'Actual costs or your own rate, INR, kilometres';
   if (!preset.schedule) return 'Set your own rate, currency and units';
   return `${preset.authority} rate, ${preset.currency}, ${unitLabel(preset.distanceUnit, 'long')}`;
 }
@@ -73,7 +74,7 @@ export function RateSettings() {
   const [error, setError] = useState<string | null>(null);
 
   const preset = REGIONS[settings.region];
-  const official = settings.rateMode === 'regional' && preset.schedule !== null;
+  const official = settings.rateMode === 'regional';
   const unit = settings.distanceUnit;
   const perUnit = unitLabel(unit, 'long').replace(/s$/, '');
   const today = todayIso();
@@ -82,7 +83,7 @@ export function RateSettings() {
     if (draft === null) return;
     const value = parseRate(draft);
     if (value === null) {
-      setError(`Enter an amount per ${perUnit}, such as 0.50`);
+      setError(`Enter an amount per ${perUnit}, such as ${settings.currency === 'INR' ? '10' : '0.50'}`);
       return;
     }
     setError(null);
@@ -92,6 +93,30 @@ export function RateSettings() {
 
   return (
     <View style={styles.block}>
+      {settings.region === 'IN' ? (
+        <>
+          <View accessibilityRole="radiogroup" style={styles.list}>
+            <ChoiceCard
+              title="My actual costs"
+              body="The work share of your fuel and upkeep receipts"
+              selected={settings.rateMode === 'actual'}
+              onPress={() => update({ rateMode: 'actual' }).catch(() => undefined)}
+              testID="rate-actual"
+            />
+            <ChoiceCard
+              title="My own rate per km"
+              body="For example, what a client pays you"
+              selected={settings.rateMode === 'custom'}
+              onPress={() => update({ rateMode: 'custom' }).catch(() => undefined)}
+              testID="rate-custom"
+            />
+          </View>
+          <Text variant="small" color="textMuted">
+            India has no official rate per km for self-employed people, so neither is an official figure. If you pay tax on a fixed share of your
+            income (the presumptive scheme), vehicle costs cannot be claimed as well. Check with a chartered accountant.
+          </Text>
+        </>
+      ) : null}
       {preset.schedule ? (
         <Segmented<RateMode>
           label="Rate source"
@@ -118,12 +143,13 @@ export function RateSettings() {
             has announced a newer one, use your own rate until the app is updated.
           </Text>
         </>
-      ) : (
+      ) : settings.rateMode === 'actual' ? null : (
         <>
           <Field
             large
             label={`Rate per ${perUnit}`}
-            value={draft ?? numberText(settings.customRate)}
+            value={draft ?? (settings.customRate > 0 ? numberText(settings.customRate) : '')}
+            placeholder="0"
             onChangeText={(text) => {
               setDraft(text);
               setError(null);
@@ -133,10 +159,10 @@ export function RateSettings() {
             keyboardType="decimal-pad"
             prefix={currencySymbol(settings.currency)}
             error={error}
-            helper="Use the rate your tax authority or client allows."
+            helper={settings.region === 'IN' ? 'A scooter and a car can each have their own rate, under Vehicles.' : 'Use the rate your tax authority or client allows.'}
             testID="custom-rate"
           />
-          <CurrencyAndUnits />
+          {settings.region === 'IN' ? null : <CurrencyAndUnits />}
         </>
       )}
     </View>
@@ -173,6 +199,8 @@ export function CurrencyAndUnits() {
 }
 
 const PRESETS = [10, 15, 20, 25, 30, 40];
+// The slabs of India's new tax regime. Many self-employed people there owe nothing, hence the zero.
+const PRESETS_INDIA = [0, 5, 10, 15, 20, 25, 30];
 
 export function TaxRatePicker() {
   const settings = useSettingsStore((state) => state.settings);
@@ -181,7 +209,7 @@ export function TaxRatePicker() {
   const [error, setError] = useState<string | null>(null);
 
   const typical = REGIONS[settings.region].defaultTaxRatePct;
-  const options = [...new Set([...PRESETS, typical])].sort((a, b) => a - b);
+  const options = [...new Set([...(settings.region === 'IN' ? PRESETS_INDIA : PRESETS), typical])].sort((a, b) => a - b);
 
   const commit = () => {
     if (draft === null) return;

@@ -1,6 +1,6 @@
 import { isoFromParts } from './dates';
 import type { DateOrder, DateRange } from './dates';
-import type { CurrencyCode, DistanceUnit, IsoDate, RegionCode, Settings } from './types';
+import type { CurrencyCode, DistanceUnit, IsoDate, RateMode, RegionCode, Settings, Vehicle, VehicleKind } from './types';
 
 export interface RateTier {
   /** Cumulative business distance in the tax year (schedule units) up to which this rate applies. `null` = no limit. */
@@ -16,10 +16,17 @@ export interface RatePeriod {
   note?: string;
 }
 
+export interface TaxYearStart {
+  month: number;
+  day: number;
+  /** Between the two years of a split tax year: 2026/27 in the UK, 2026-27 in India. */
+  separator?: '/' | '-';
+}
+
 export interface RateSchedule {
   unit: DistanceUnit;
   /** Tiers reset on this day each year. */
-  taxYearStart: { month: number; day: number };
+  taxYearStart: TaxYearStart;
   /** Ascending by `from`. */
   periods: RatePeriod[];
 }
@@ -33,7 +40,14 @@ export interface RegionPreset {
   /** What the authority calls the figure, for UI copy. */
   rateName: string;
   defaultTaxRatePct: number;
+  taxYearStart: TaxYearStart;
+  /** The ways of valuing driving that make sense here, the usual one first. */
+  rateModes: readonly RateMode[];
   schedule: RateSchedule | null;
+  /** Vehicles the published car rate applies to. */
+  covers: readonly VehicleKind[];
+  /** Published rates for other vehicles. */
+  otherSchedules?: Partial<Record<VehicleKind, RateSchedule>>;
   sourceUrl: string | null;
 }
 
@@ -44,6 +58,10 @@ export interface RegionPreset {
  */
 export const RATES_REVIEWED_ON: IsoDate = '2026-12-26';
 
+const CALENDAR_YEAR: TaxYearStart = { month: 1, day: 1 };
+const UK_YEAR: TaxYearStart = { month: 4, day: 6, separator: '/' };
+const INDIAN_YEAR: TaxYearStart = { month: 4, day: 1, separator: '-' };
+
 export const REGIONS: Record<RegionCode, RegionPreset> = {
   US: {
     code: 'US',
@@ -53,10 +71,14 @@ export const REGIONS: Record<RegionCode, RegionPreset> = {
     authority: 'IRS',
     rateName: 'IRS standard mileage rate',
     defaultTaxRatePct: 22,
+    taxYearStart: CALENDAR_YEAR,
+    rateModes: ['regional', 'custom'],
+    // IRS Publication 463: "car" includes a van, pickup or panel truck.
+    covers: ['car', 'van'],
     sourceUrl: 'https://www.irs.gov/tax-professionals/standard-mileage-rates',
     schedule: {
       unit: 'mi',
-      taxYearStart: { month: 1, day: 1 },
+      taxYearStart: CALENDAR_YEAR,
       periods: [
         { from: '2024-01-01', tiers: [{ upTo: null, rate: 0.67 }] },
         { from: '2025-01-01', tiers: [{ upTo: null, rate: 0.7 }] },
@@ -74,11 +96,18 @@ export const REGIONS: Record<RegionCode, RegionPreset> = {
     authority: 'HMRC',
     rateName: 'HMRC mileage allowance',
     defaultTaxRatePct: 20,
+    taxYearStart: UK_YEAR,
+    rateModes: ['regional', 'custom'],
+    covers: ['car', 'van'],
+    // HMRC's flat rate for the self-employed (BIM75005). Its 20p bicycle rate is for employees only.
+    otherSchedules: {
+      motorbike: { unit: 'mi', taxYearStart: UK_YEAR, periods: [{ from: '2013-04-06', tiers: [{ upTo: null, rate: 0.24 }] }] },
+    },
     sourceUrl:
       'https://www.gov.uk/government/publications/rates-and-allowances-travel-mileage-and-fuel-allowances',
     schedule: {
       unit: 'mi',
-      taxYearStart: { month: 4, day: 6 },
+      taxYearStart: UK_YEAR,
       periods: [
         { from: '2011-04-06', tiers: [{ upTo: 10000, rate: 0.45 }, { upTo: null, rate: 0.25 }] },
         // Backdated to the start of the 2026/27 tax year.
@@ -96,11 +125,15 @@ export const REGIONS: Record<RegionCode, RegionPreset> = {
     authority: 'CRA',
     rateName: 'CRA automobile allowance rate',
     defaultTaxRatePct: 20.5,
+    taxYearStart: CALENDAR_YEAR,
+    rateModes: ['regional', 'custom'],
+    // The CRA uses the same rates for motor vehicles that are not automobiles.
+    covers: ['car', 'van', 'motorbike'],
     sourceUrl:
       'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances/reasonable-kilometre-allowance.html',
     schedule: {
       unit: 'km',
-      taxYearStart: { month: 1, day: 1 },
+      taxYearStart: CALENDAR_YEAR,
       // Provincial rates. The territories add 4¢/km; users there can set a custom rate.
       periods: [
         { from: '2024-01-01', tiers: [{ upTo: 5000, rate: 0.7 }, { upTo: null, rate: 0.64 }] },
@@ -111,6 +144,22 @@ export const REGIONS: Record<RegionCode, RegionPreset> = {
       ],
     },
   },
+  IN: {
+    code: 'IN',
+    name: 'India',
+    currency: 'INR',
+    distanceUnit: 'km',
+    authority: '',
+    rateName: 'Custom mileage rate',
+    // Low on purpose: many self-employed people here pay little or no income tax.
+    defaultTaxRatePct: 10,
+    taxYearStart: INDIAN_YEAR,
+    // There is no official rate per km for the self-employed, so there is no schedule and nothing is called official.
+    rateModes: ['actual', 'custom'],
+    covers: [],
+    sourceUrl: null,
+    schedule: null,
+  },
   OTHER: {
     code: 'OTHER',
     name: 'Other / custom',
@@ -119,12 +168,15 @@ export const REGIONS: Record<RegionCode, RegionPreset> = {
     authority: '',
     rateName: 'Custom mileage rate',
     defaultTaxRatePct: 20,
+    taxYearStart: CALENDAR_YEAR,
+    rateModes: ['custom'],
+    covers: [],
     sourceUrl: null,
     schedule: null,
   },
 };
 
-export const REGION_ORDER: readonly RegionCode[] = ['US', 'GB', 'CA', 'OTHER'];
+export const REGION_ORDER: readonly RegionCode[] = ['US', 'GB', 'CA', 'IN', 'OTHER'];
 
 /** Month-first dates for North America, day-first everywhere else. */
 export function dateOrderFor(region: RegionCode): DateOrder {
@@ -137,6 +189,7 @@ export function detectRegion(deviceRegionCode: string | null | undefined): Regio
   if (code === 'US') return 'US';
   if (code === 'GB' || code === 'UK') return 'GB';
   if (code === 'CA') return 'CA';
+  if (code === 'IN') return 'IN';
   return 'OTHER';
 }
 
@@ -158,15 +211,16 @@ export function defaultSettings(
       region,
       currency: preset.currency,
       distanceUnit: preset.distanceUnit,
-      rateMode: 'regional',
-      customRate: latestTopRate(preset.schedule) ?? 0.5,
+      rateMode: preset.rateModes[0],
+      // Zero where nothing is published: an invented figure could be mistaken for an official one.
+      customRate: latestTopRate(preset.schedule) ?? 0,
       taxRatePct: preset.defaultTaxRatePct,
     };
   }
   const code = deviceRegionCode?.toUpperCase() ?? '';
   let currency: CurrencyCode = 'USD';
   if (deviceCurrency === 'EUR' || EURO_REGIONS.has(code)) currency = 'EUR';
-  else if (deviceCurrency === 'INR' || code === 'IN') currency = 'INR';
+  else if (deviceCurrency === 'INR') currency = 'INR';
   else if (deviceCurrency === 'AUD' || code === 'AU') currency = 'AUD';
   else if (deviceCurrency === 'GBP') currency = 'GBP';
   else if (deviceCurrency === 'CAD') currency = 'CAD';
@@ -189,11 +243,39 @@ function latestTopRate(schedule: RateSchedule | null): number | null {
 export function effectiveSchedule(settings: Settings): RateSchedule {
   const preset = REGIONS[settings.region];
   if (settings.rateMode === 'regional' && preset.schedule) return preset.schedule;
+  return flatSchedule(settings, settings.customRate);
+}
+
+function flatSchedule(settings: Settings, rate: number): RateSchedule {
   return {
     unit: settings.distanceUnit,
-    taxYearStart: preset.schedule?.taxYearStart ?? { month: 1, day: 1 },
-    periods: [{ from: '0001-01-01', tiers: [{ upTo: null, rate: Math.max(0, settings.customRate) }] }],
+    taxYearStart: REGIONS[settings.region].taxYearStart,
+    periods: [{ from: '0001-01-01', tiers: [{ upTo: null, rate: Math.max(0, rate) }] }],
   };
+}
+
+export interface VehicleSchedule {
+  schedule: RateSchedule;
+  /** Vehicles with the same key share one running total, as HMRC's 10,000 miles do across cars. */
+  key: string;
+  /** False when no published rate covers this kind of vehicle and the user has not set one. */
+  covered: boolean;
+}
+
+/** The rates that apply to one vehicle. Without a vehicle, a trip counts as a car. */
+export function scheduleForVehicle(settings: Settings, vehicle: Pick<Vehicle, 'id' | 'kind' | 'ownRate'> | null): VehicleSchedule {
+  if (vehicle && vehicle.ownRate !== null) {
+    return { schedule: flatSchedule(settings, vehicle.ownRate), key: `own-${vehicle.id}`, covered: true };
+  }
+  const preset = REGIONS[settings.region];
+  if (settings.rateMode !== 'regional' || !preset.schedule) {
+    return { schedule: effectiveSchedule(settings), key: 'general', covered: true };
+  }
+  const kind = vehicle?.kind ?? 'car';
+  if (preset.covers.includes(kind)) return { schedule: preset.schedule, key: 'general', covered: true };
+  const other = preset.otherSchedules?.[kind];
+  if (other) return { schedule: other, key: kind, covered: true };
+  return { schedule: flatSchedule(settings, 0), key: `none-${kind}`, covered: false };
 }
 
 export function periodFor(schedule: RateSchedule, date: IsoDate): RatePeriod {
@@ -206,20 +288,20 @@ export function periodFor(schedule: RateSchedule, date: IsoDate): RatePeriod {
 }
 
 /** The year in which the tax year containing `date` starts. */
-export function taxYearOf(date: IsoDate, start: RateSchedule['taxYearStart']): number {
+export function taxYearOf(date: IsoDate, start: TaxYearStart): number {
   const year = Number(date.slice(0, 4));
   return date >= isoFromParts(year, start.month, start.day) ? year : year - 1;
 }
 
-export function taxYearRange(taxYear: number, start: RateSchedule['taxYearStart']): DateRange {
+export function taxYearRange(taxYear: number, start: TaxYearStart): DateRange {
   return {
     from: isoFromParts(taxYear, start.month, start.day),
     to: isoFromParts(taxYear + 1, start.month, start.day),
   };
 }
 
-/** "2026" for calendar tax years, "2026/27" for split ones such as the UK's. */
-export function taxYearLabel(taxYear: number, start: RateSchedule['taxYearStart']): string {
+/** "2026" for calendar tax years, "2026/27" or "2026-27" for split ones. */
+export function taxYearLabel(taxYear: number, start: TaxYearStart): string {
   if (start.month === 1 && start.day === 1) return String(taxYear);
-  return `${taxYear}/${String((taxYear + 1) % 100).padStart(2, '0')}`;
+  return `${taxYear}${start.separator ?? '/'}${String((taxYear + 1) % 100).padStart(2, '0')}`;
 }

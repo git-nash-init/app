@@ -1,0 +1,42 @@
+# In the published build: log a trip and a receipt, to be found again after the update.
+appId: com.milesnap.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: onboarding-skip
+    timeout: 60000
+- tapOn:
+    id: onboarding-skip
+- extendedWaitUntil:
+    visible:
+      id: quick-trip
+    timeout: 15000
+- tapOn:
+    id: quick-trip
+- tapOn:
+    id: trip-distance
+- inputText: '31.7'
+- tapOn:
+    id: trip-save
+- extendedWaitUntil:
+    visible: '.*31.7 mi.*'
+    timeout: 15000
+- tapOn:
+    id: tab-receipts
+- tapOn:
+    id: add-receipt-manual
+- tapOn:
+    id: receipt-amount
+- inputText: '18.25'
+- tapOn:
+    id: receipt-merchant
+- inputText: 'Before Update Store'
+- tapOn:
+    id: receipt-save
+- extendedWaitUntil:
+    visible: '.*Before Update Store.*'
+    timeout: 15000

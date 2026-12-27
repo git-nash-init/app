@@ -5,7 +5,6 @@ import { maybeShowInterstitial, spendExport, unlockExportPass, unlockSingleExpor
 import { ADS_FOR_EXPORT_PASS, canExport, EXPORT_PASS_HOURS, hasExportPass } from '@/ads/gating';
 import {
   buildReport,
-  effectiveSchedule,
   formatDate,
   formatDistance,
   formatMoney,
@@ -15,18 +14,18 @@ import {
   todayIso,
   type PeriodKind,
   otherCurrencyReceipts,
+  REGIONS,
 } from '@/domain';
 import { exportReport, type ExportFormat } from '@/services/exporter';
-import { useDataStore } from '@/store/dataStore';
 import { useEntitlementsStore } from '@/store/entitlementsStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useLog } from '@/store/useLog';
 import { Button, Card, Divider, FlowScreen, IconButton, Line, SceneArt, Segmented, Sheet, Text, celebrate, notify, space, toast, useColors } from '@/ui';
 
 export default function ExportScreen() {
   const colors = useColors();
   const settings = useSettingsStore((state) => state.settings);
-  const trips = useDataStore((state) => state.trips);
-  const receipts = useDataStore((state) => state.receipts);
+  const log = useLog();
   const entitlements = useEntitlementsStore((state) => state.entitlements);
 
   const [kind, setKind] = useState<PeriodKind>('month');
@@ -39,12 +38,13 @@ export default function ExportScreen() {
   const [openedAt] = useState(() => Date.now());
 
   const today = todayIso();
-  const period = useMemo(() => reportPeriod(kind, offset, today, effectiveSchedule(settings).taxYearStart), [kind, offset, today, settings]);
+  const period = useMemo(() => reportPeriod(kind, offset, today, REGIONS[settings.region].taxYearStart), [kind, offset, today, settings]);
   const report = useMemo(
-    () => buildReport(trips, receipts, settings, period.range, period.title, formatDate(today)),
-    [trips, receipts, settings, period, today]
+    () => buildReport(log, settings, period.range, period.title, formatDate(today)),
+    [log, settings, period, today]
   );
   const { summary } = report;
+  const actual = settings.rateMode === 'actual';
   const isEmpty = report.trips.length === 0 && report.receipts.length === 0;
   const money = (minor: number) => formatMoney(minor, settings.currency);
 
@@ -155,10 +155,10 @@ export default function ExportScreen() {
         ) : (
           <>
             <Line label={`Business trips (${summary.businessTripCount})`} value={formatDistance(summary.businessDistanceM, settings.distanceUnit)} />
-            <Line label="Mileage deduction" value={money(summary.mileageDeductionMinor)} testID="summary-mileage" />
+            <Line label={actual ? 'Vehicle costs, work share' : 'Mileage deduction'} value={money(summary.mileageDeductionMinor)} testID="summary-mileage" />
             <Line label={`Receipts (${summary.receiptCount})`} value={money(summary.receiptsTotalMinor)} />
-            {summary.receiptsByCategory.fuel > 0 ? (
-              <Line label="Less fuel, covered by the rate" value={money(-summary.receiptsByCategory.fuel)} />
+            {summary.vehicleCostsMinor > 0 ? (
+              <Line label={actual ? 'Less fuel and upkeep, counted above' : 'Less fuel and upkeep, covered by the rate'} value={money(-summary.vehicleCostsMinor)} />
             ) : null}
             <Divider />
             <Line label="Total deductions" value={money(summary.deductibleTotalMinor)} strong testID="summary-total" />

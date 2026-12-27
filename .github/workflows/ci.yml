@@ -125,6 +125,9 @@ jobs:
     needs: android-emulator-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     env:
       APK: emulator-apk/app-release.apk
     steps:
@@ -137,6 +140,21 @@ jobs:
         with:
           name: milesnap-emulator-apk
           path: emulator-apk
+      # The build people have on their phones now, to check that updating keeps their entries.
+      - name: Get the published build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/test-build" --jq .target_commitish || true)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=milesnap-emulator-apk&per_page=100" \
+            --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_sha == \"$published\")][0].id // empty" || true)
+          if [ -n "$id" ] && [ "$published" != "$GITHUB_SHA" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > old.zip
+            unzip -q old.zip -d old-apk
+            echo "OLD_APK_FILE=old-apk/app-release.apk" >> "$GITHUB_ENV"
+          else
+            echo "No earlier build to update from."
+          fi
       - name: Download the system image
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

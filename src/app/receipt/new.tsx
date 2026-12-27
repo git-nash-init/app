@@ -18,13 +18,13 @@ export default function NewReceiptScreen() {
     useHandoff.getState().set({ scan: null });
     return () => {
       // A photo whose receipt was never saved would be left behind in storage.
-      if (scan && !saved.current) deleteReceiptImage(scan.imageUri);
+      if (scan && !saved.current) deleteReceiptImage(scan.imageFile);
     };
   }, [scan]);
 
   const save = async (input: ReceiptInput) => {
     try {
-      await useDataStore.getState().addReceipt(input);
+      await useDataStore.getState().add('receipts', input);
     } catch {
       notify('Could not save', 'The receipt was not saved. Please try again.');
       return;

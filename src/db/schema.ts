@@ -46,4 +46,88 @@ export const MIGRATIONS: readonly string[] = [
     value TEXT NOT NULL
   );
   `,
+  // v2: vehicles, clients, saved trips, income, GST
+  `
+  CREATE TABLE vehicles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    own_rate REAL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    retired INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE odometer_readings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    vehicle_id INTEGER NOT NULL REFERENCES vehicles (id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    reading_m INTEGER NOT NULL CHECK (reading_m >= 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_readings_vehicle ON odometer_readings (vehicle_id, date);
+
+  CREATE TABLE clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    rate REAL,
+    retired INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE saved_trips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    start_label TEXT NOT NULL DEFAULT '',
+    end_label TEXT NOT NULL DEFAULT '',
+    purpose TEXT NOT NULL,
+    distance_m INTEGER NOT NULL CHECK (distance_m >= 0),
+    vehicle_id INTEGER REFERENCES vehicles (id) ON DELETE SET NULL,
+    client_id INTEGER REFERENCES clients (id) ON DELETE SET NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE places (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE income (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    date TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT '',
+    amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0),
+    currency TEXT NOT NULL,
+    client_id INTEGER REFERENCES clients (id) ON DELETE SET NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_income_date ON income (date);
+
+  ALTER TABLE trips ADD COLUMN vehicle_id INTEGER REFERENCES vehicles (id) ON DELETE SET NULL;
+  ALTER TABLE trips ADD COLUMN client_id INTEGER REFERENCES clients (id) ON DELETE SET NULL;
+  ALTER TABLE receipts ADD COLUMN vehicle_id INTEGER REFERENCES vehicles (id) ON DELETE SET NULL;
+  ALTER TABLE receipts ADD COLUMN client_id INTEGER REFERENCES clients (id) ON DELETE SET NULL;
+  ALTER TABLE receipts ADD COLUMN gst_number TEXT;
+  ALTER TABLE receipts ADD COLUMN gst_minor INTEGER;
+
+  -- Photos used to be stored with their full path, which iOS can change on an app update.
+  -- Keep what follows the last slash: rtrim removes every character that is not a slash.
+  UPDATE receipts
+  SET image_uri = substr(image_uri, length(rtrim(image_uri, replace(image_uri, '/', ''))) + 1)
+  WHERE image_uri LIKE '%/%';
+  `,
 ];

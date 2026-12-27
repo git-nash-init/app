@@ -3,6 +3,7 @@ import {
   checkAmount,
   checkDistance,
   checkMerchant,
+  checkReading,
   distanceText,
   numberText,
   parsePercent,
@@ -106,5 +107,19 @@ describe('reportPeriod', () => {
 
   it('never goes into the future', () => {
     expect(reportPeriod('month', -3, '2026-12-25', calendarYear).label).toBe('December 2026');
+  });
+});
+
+describe('odometer readings', () => {
+  const others = [
+    { date: '2026-05-01', readingM: 12_000_000 },
+    { date: '2026-06-01', readingM: 12_500_000 },
+  ];
+  it('fit between the readings before and after', () => {
+    expect(checkReading('12,250', '2026-05-15', 'km', others)).toEqual({ metres: 12_250_000, error: null });
+    expect(checkReading('11999', '2026-05-15', 'km', others).error).toContain('12,000 km on 1 May 2026');
+    expect(checkReading('12600', '2026-05-15', 'km', others).error).toContain('12,500 km');
+    expect(checkReading('12600', '2026-06-01', 'km', others).error).toContain('already a reading');
+    expect(checkReading('', '2026-07-01', 'km', []).error).toContain('kilometres');
   });
 });

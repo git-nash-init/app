@@ -8,13 +8,17 @@ import {
   checkMerchant,
   CURRENCIES,
   currencySymbol,
+  isVehicleCost,
   RECEIPT_CATEGORIES,
   todayIso,
   type Receipt,
   type ReceiptInput,
 } from '@/domain';
 import { CATEGORY_ICON } from '@/features/activity';
+import { ClientPicker, defaultVehicleId, VehiclePicker, vehicleForReceipt } from '@/features/EntryTags';
 import { leaveAfterConfirm } from '@/features/navigation';
+import { receiptImageUri } from '@/services/images';
+import { useDataStore } from '@/store/dataStore';
 import type { ReceiptScan } from '@/store/handoffStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Card, Chip, DateField, Field, FlowScreen, ScalePressable, Text, haptic, radius, space, useColors } from '@/ui';
@@ -46,7 +50,8 @@ export interface ReceiptFormProps {
 
 /** Everything about one receipt on one screen; a scan arrives with the fields already filled in. */
 export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptFormProps) {
-  const homeCurrency = useSettingsStore((state) => state.settings.currency);
+  const { currency: homeCurrency, rateMode } = useSettingsStore((state) => state.settings);
+  const vehicles = useDataStore((state) => state.vehicles);
   const [initial] = useState(() => ({
     merchant: receipt?.merchant ?? scan?.parsed?.merchant ?? '',
     amount: amountText(receipt?.amountMinor ?? scan?.parsed?.totalMinor),
@@ -54,6 +59,8 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
     currency: receipt?.currency ?? homeCurrency,
     category: receipt?.category ?? scan?.parsed?.category ?? ('other' as const),
     notes: receipt?.notes ?? '',
+    vehicleId: receipt?.vehicleId ?? defaultVehicleId(vehicles),
+    clientId: receipt?.clientId ?? null,
   }));
   const [values, setValues] = useState(initial);
   const [showCurrency, setShowCurrency] = useState(initial.currency !== homeCurrency);
@@ -63,7 +70,7 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
 
   const { minor, error: amountError } = checkAmount(values.amount);
   const merchantError = checkMerchant(values.merchant);
-  const imageUri = receipt?.imageUri ?? scan?.imageUri ?? null;
+  const imageFile = receipt?.imageFile ?? scan?.imageFile ?? null;
   const review = receipt?.needsReview ?? false;
   const dirty = scan !== null || Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
 
@@ -90,9 +97,13 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
         currency: values.currency,
         category: values.category,
         notes: values.notes.trim(),
-        imageUri,
+        imageFile,
         ocrText: receipt?.ocrText ?? scan?.ocrText ?? null,
         needsReview: false,
+        vehicleId: vehicleForReceipt(values.category, values.vehicleId),
+        clientId: values.clientId,
+        gstNumber: receipt?.gstNumber ?? null,
+        gstMinor: receipt?.gstMinor ?? null,
       });
     } finally {
       setSaving(false);
@@ -120,7 +131,7 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
       secondary={
         onDelete ? { label: 'Delete receipt', icon: 'trash-can-outline', variant: 'danger', onPress: onDelete, testID: 'receipt-delete' } : undefined
       }>
-      {imageUri ? <ReceiptPhoto uri={imageUri} /> : null}
+      {imageFile ? <ReceiptPhoto uri={receiptImageUri(imageFile)} /> : null}
       {notice ? (
         <Card tone="warning">
           <Text variant="bodyStrong" color="onPrimary" testID="receipt-notice">
@@ -166,12 +177,16 @@ export function ReceiptForm({ receipt, scan = null, onSave, onDelete }: ReceiptF
             />
           ))}
         </View>
-        {values.category === 'fuel' ? (
+        {isVehicleCost(values) ? (
           <Text variant="small" color="textMuted">
-            Fuel is tracked but left out of your savings estimate, because the mileage rate already covers it.
+            {rateMode === 'actual'
+              ? 'The work share of this counts, worked out from your trips or odometer readings.'
+              : 'Tracked but left out of your savings estimate, because the mileage rate already covers it.'}
           </Text>
         ) : null}
       </View>
+      {isVehicleCost(values) ? <VehiclePicker value={values.vehicleId} onChange={(vehicleId) => patch({ vehicleId })} /> : null}
+      <ClientPicker value={values.clientId} onChange={(clientId) => patch({ clientId })} />
 
       <DateField label="Date" value={values.date} onChange={(date) => patch({ date })} />
 

@@ -4,16 +4,17 @@ import { StyleSheet, View } from 'react-native';
 import {
   checkDistance,
   distanceText,
-  effectiveSchedule,
   formatDuration,
   formatMoney,
-  previewDeduction,
+  metresToUnit,
+  previewTrip,
   todayIso,
   type Trip,
   type TripInput,
   type TripPurpose,
 } from '@/domain';
-import { describeRate } from '@/features/rates';
+import { ClientPicker, defaultVehicleId, VehiclePicker } from '@/features/EntryTags';
+import { describeRate, missingRate } from '@/features/rates';
 import { leaveAfterConfirm } from '@/features/navigation';
 import { useDataStore } from '@/store/dataStore';
 import type { MeasuredTrip } from '@/store/handoffStore';
@@ -33,6 +34,7 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
   const colors = useColors();
   const settings = useSettingsStore((state) => state.settings);
   const trips = useDataStore((state) => state.trips);
+  const vehicles = useDataStore((state) => state.vehicles);
   const unit = settings.distanceUnit;
 
   const [initial] = useState(() => ({
@@ -42,6 +44,8 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
     distance: distanceText(trip?.distanceM ?? measured?.distanceM ?? 0, unit),
     purpose: trip?.purpose ?? ('business' as TripPurpose),
     notes: trip?.notes ?? '',
+    vehicleId: trip ? trip.vehicleId : defaultVehicleId(vehicles),
+    clientId: trip?.clientId ?? null,
   }));
   const [values, setValues] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
@@ -49,11 +53,12 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
   const patch = (next: Partial<typeof initial>) => setValues((current) => ({ ...current, ...next }));
 
   const { metres, error } = checkDistance(values.distance, unit);
-  const schedule = useMemo(() => effectiveSchedule(settings), [settings]);
+  const vehicle = vehicles.find((candidate) => candidate.id === values.vehicleId) ?? null;
+  const noRate = missingRate(settings, vehicle);
   const others = useMemo(() => (trip ? trips.filter((other) => other.id !== trip.id) : trips), [trips, trip]);
   const deduction = useMemo(
-    () => previewDeduction(others, { date: values.date, purpose: values.purpose, distanceM: metres }, schedule),
-    [others, values.date, values.purpose, metres, schedule]
+    () => previewTrip(others, { date: values.date, purpose: values.purpose, distanceM: metres, vehicleId: values.vehicleId }, settings, vehicles),
+    [others, values.date, values.purpose, metres, values.vehicleId, settings, vehicles]
   );
   const business = values.purpose === 'business';
   const durationS = trip?.durationS ?? measured?.durationS ?? null;
@@ -78,6 +83,8 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
           durationS,
           source: gps ? 'gps' : 'manual',
           notes: values.notes.trim(),
+          vehicleId: values.vehicleId,
+          clientId: values.clientId,
         },
         business ? deduction : 0
       );
@@ -98,14 +105,24 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
       primary={{ label: trip ? 'Save changes' : 'Save trip', icon: 'check-bold', onPress: () => save().catch(() => undefined), loading: saving, testID: 'trip-save' }}
       secondary={remove}>
       <Sign tone={business ? 'guide' : 'plain'} style={styles.sign} accessible accessibilityLiveRegion="polite">
-        {business ? (
+        {business && settings.rateMode === 'actual' ? (
+          <>
+            <Text variant="bodyStrong" color="onMoney">
+              Business trip
+            </Text>
+            <Odometer value={`${metresToUnit(metres, unit).toFixed(1)} ${unit}`} size={44} color={colors.onMoney} testID="trip-deduction" />
+            <Text variant="small" color="onMoney">
+              Adds to the work share of your vehicle costs.
+            </Text>
+          </>
+        ) : business ? (
           <>
             <Text variant="bodyStrong" color="onMoney">
               Deduction for this trip
             </Text>
             <Odometer value={formatMoney(deduction, settings.currency)} size={44} color={colors.onMoney} testID="trip-deduction" />
             <Text variant="small" color="onMoney">
-              {describeRate(settings, values.date)}
+              {noRate ?? describeRate(settings, values.date, vehicle)}
             </Text>
           </>
         ) : (
@@ -114,7 +131,9 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
               Personal trip
             </Text>
             <Text variant="small" style={styles.plain}>
-              Kept in your log for a complete record, not deducted.
+              {settings.rateMode === 'actual'
+                ? 'Not deducted, but it makes your work share right.'
+                : 'Kept in your log for a complete record, not deducted.'}
             </Text>
           </>
         )}
@@ -150,6 +169,8 @@ export function TripForm({ trip, measured = null, onSave, onDelete }: TripFormPr
           <Field label="To" value={values.to} onChangeText={(to) => patch({ to })} placeholder="Client" maxLength={80} testID="trip-to" />
         </View>
       </View>
+      <VehiclePicker value={values.vehicleId} onChange={(vehicleId) => patch({ vehicleId })} />
+      <ClientPicker value={values.clientId} onChange={(clientId) => patch({ clientId })} />
       <DateField label="Date" value={values.date} onChange={(date) => patch({ date })} />
       <Field
         label="Notes (optional)"

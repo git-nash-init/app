@@ -8,7 +8,8 @@ FLOWS="$PWD/.maestro"
 mkdir -p "$OUT"
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 
-adb install -r "${APK:-android/app/build/outputs/apk/release/app-release.apk}"
+NEW="${APK:-android/app/build/outputs/apk/release/app-release.apk}"
+adb install -r "${OLD_APK_FILE:-$NEW}"
 # The emulator's own home screen can freeze while it boots, and its dialog then covers the
 # app. Freezes of MileSnap itself are still caught from the log at the end.
 adb shell settings put global hide_error_dialogs 1
@@ -28,8 +29,16 @@ adb logcat -c
 drive=$!
 trap 'kill $drive 2> /dev/null' EXIT
 
+run() { (cd "$OUT" && maestro test --debug-output "$OUT/debug-$1" "$FLOWS/$1.yaml") || status=1; }
+
 status=0
-(cd "$OUT" && maestro test --debug-output "$OUT/debug" "$FLOWS/smoke.yaml") || status=1
+# People update from the published build, so their entries have to survive that.
+if [ -n "${OLD_APK_FILE:-}" ]; then
+  run upgrade-before
+  adb install -r "$NEW"
+  run upgrade-after
+fi
+[ $status -eq 0 ] && run smoke
 
 if [ $status -eq 0 ]; then
   adb shell dumpsys gfxinfo $APP reset > /dev/null
@@ -38,7 +47,8 @@ if [ $status -eq 0 ]; then
     adb shell input swipe 540 700 540 1800 250
   done
   adb shell dumpsys gfxinfo $APP | sed -n '/Total frames/,/99th/p' | tee "$OUT/frames.txt"
-  (cd "$OUT" && maestro test --debug-output "$OUT/debug-export" "$FLOWS/export-offline.yaml") || status=1
+  run export-offline
+  run features
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"

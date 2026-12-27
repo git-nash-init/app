@@ -9,7 +9,7 @@ import { EmptyState, FlowScreen, celebrate, confirm, notify, toast } from '@/ui'
 function EditTrip({ trip }: { trip: Trip }) {
   const save = async (input: TripInput) => {
     try {
-      await useDataStore.getState().editTrip(trip.id, input);
+      await useDataStore.getState().edit('trips', trip.id, input);
       leave();
       celebrate('Trip updated.');
     } catch {
@@ -27,7 +27,7 @@ function EditTrip({ trip }: { trip: Trip }) {
     if (!ok) return;
     try {
       leave();
-      await useDataStore.getState().removeTrip(trip.id);
+      await useDataStore.getState().remove('trips', trip.id);
       toast('Trip deleted');
     } catch {
       notify('Could not delete', 'The trip was not deleted. Please try again.');

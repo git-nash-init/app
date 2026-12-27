@@ -3,6 +3,8 @@ export * from './units';
 export * from './dates';
 export * from './regions';
 export * from './deduction';
+export * from './actualCosts';
+export * from './worth';
 export * from './summary';
 export * from './report';
 export * from './ocrParse';

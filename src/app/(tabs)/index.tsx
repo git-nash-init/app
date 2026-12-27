@@ -6,8 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { AdBanner } from '@/ads/sdk';
 import {
   CATEGORY_LABEL,
-  computeTripDeductions,
-  effectiveSchedule,
+  costsAdvice,
   formatDistance,
   formatMoney,
   formatMonthYear,
@@ -16,37 +15,44 @@ import {
   numberText,
   rangeFor,
   RECEIPT_CATEGORIES,
+  REGIONS,
   summarise,
   taxYearLabel,
   taxYearOf,
   todayIso,
   type PeriodKind,
   otherCurrencyReceipts,
+  vehicleCostsFor,
 } from '@/domain';
 import { CATEGORY_ICON, mergeEntries, ReceiptRow, TripRow } from '@/features/activity';
 import { openTripForm } from '@/features/entry';
 import { RoadHero } from '@/features/RoadHero';
-import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useLog, useWorth } from '@/store/useLog';
 import { Button, Card, Divider, EmptyState, IconButton, ListRow, ROW_INSET, Screen, SectionHeader, Segmented, Stat, Text, space, useColors } from '@/ui';
 
 export default function DashboardScreen() {
   const colors = useColors();
   const settings = useSettingsStore((state) => state.settings);
-  const trips = useDataStore((state) => state.trips);
-  const receipts = useDataStore((state) => state.receipts);
+  const log = useLog();
+  const worth = useWorth(log);
+  const { trips, receipts } = log;
   const [period, setPeriod] = useState<PeriodKind>('month');
 
   const today = todayIso();
-  const schedule = useMemo(() => effectiveSchedule(settings), [settings]);
-  const deductions = useMemo(() => computeTripDeductions(trips, schedule), [trips, schedule]);
+  const { taxYearStart } = REGIONS[settings.region];
+  const actual = settings.rateMode === 'actual';
   const summary = useMemo(
-    () => summarise(trips, receipts, settings, rangeFor(period, today, settings), deductions),
-    [trips, receipts, settings, period, today, deductions]
+    () => summarise(log, settings, rangeFor(period, today, settings), worth),
+    [log, settings, period, today, worth]
+  );
+  const advice = useMemo(
+    () => (actual ? costsAdvice(vehicleCostsFor(log, taxYearStart, today, settings.currency)) : null),
+    [actual, log, taxYearStart, today, settings.currency]
   );
 
   const unit = settings.distanceUnit;
-  const yearLabel = taxYearLabel(taxYearOf(today, schedule.taxYearStart), schedule.taxYearStart);
+  const yearLabel = taxYearLabel(taxYearOf(today, taxYearStart), taxYearStart);
   const recent = useMemo(() => mergeEntries(trips, receipts).slice(0, 5), [trips, receipts]);
   const needsReview = useMemo(() => receipts.filter((receipt) => receipt.needsReview).length, [receipts]);
   const isEmpty = trips.length === 0 && receipts.length === 0;
@@ -87,7 +93,11 @@ export default function DashboardScreen() {
           value={formatDistance(summary.businessDistanceM, unit)}
           caption={`${summary.businessTripCount} ${summary.businessTripCount === 1 ? 'trip' : 'trips'}`}
         />
-        <Stat label="deducted" value={money(summary.mileageDeductionMinor)} />
+        <Stat
+          label={actual ? 'vehicle costs' : 'deducted'}
+          value={money(summary.mileageDeductionMinor)}
+          caption={actual ? `of ${money(summary.vehicleCostsMinor)}` : undefined}
+        />
         <Stat label="spent" value={money(summary.receiptsTotalMinor)} caption={`${summary.receiptCount} ${summary.receiptCount === 1 ? 'receipt' : 'receipts'}`} />
       </Card>
 
@@ -100,6 +110,12 @@ export default function DashboardScreen() {
             onPress={() => router.navigate('/receipts')}
             chevron
           />
+        </Card>
+      ) : null}
+
+      {advice && !isEmpty ? (
+        <Card tone="surface" padded={false}>
+          <ListRow icon="speedometer" title="Check your work share" subtitle={advice} wrap onPress={() => router.push('/vehicles')} chevron testID="work-share-advice" />
         </Card>
       ) : null}
 
@@ -117,7 +133,7 @@ export default function DashboardScreen() {
               <Fragment key={entry.key}>
                 {index > 0 ? <Divider inset={ROW_INSET} /> : null}
                 {entry.kind === 'trip' ? (
-                  <TripRow trip={entry.trip} unit={unit} currency={settings.currency} deductionMinor={deductions.get(entry.trip.id) ?? 0} />
+                  <TripRow trip={entry.trip} unit={unit} currency={settings.currency} deductionMinor={actual ? undefined : (worth.trips.get(entry.trip.id) ?? 0)} />
                 ) : (
                   <ReceiptRow receipt={entry.receipt} />
                 )}
@@ -147,9 +163,11 @@ export default function DashboardScreen() {
                 </View>
               </View>
             ))}
-            {summary.receiptsByCategory.fuel > 0 ? (
+            {summary.vehicleCostsMinor > 0 ? (
               <Text variant="small" color="textMuted">
-                Fuel is left out of the savings estimate, because the mileage rate already covers it.
+                {actual
+                  ? 'Only the work share of fuel and vehicle upkeep counts towards the savings estimate.'
+                  : 'Fuel and vehicle upkeep are left out of the savings estimate, because the mileage rate already covers them.'}
               </Text>
             ) : null}
             {summary.otherCurrencyReceiptCount > 0 ? (

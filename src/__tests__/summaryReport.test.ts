@@ -9,12 +9,12 @@ const stamp = '2026-12-01T00:00:00.000Z';
 let id = 1;
 const trip = (date: string, miles: number, purpose: Trip['purpose'] = 'business', extra: Partial<Trip> = {}): Trip => ({
   id: id++, uuid: `t${id}`, date, startLabel: 'Home', endLabel: 'Client', purpose,
-  distanceM: unitToMetres(miles, 'mi'), durationS: null, source: 'manual', notes: '',
+  distanceM: unitToMetres(miles, 'mi'), durationS: null, source: 'manual', notes: '', vehicleId: null, clientId: null,
   createdAt: stamp, updatedAt: stamp, ...extra,
 });
 const receipt = (date: string, amountMinor: number, category: Receipt['category'], extra: Partial<Receipt> = {}): Receipt => ({
   id: id++, uuid: `r${id}`, date, merchant: 'Shop', amountMinor, currency: 'USD', category, notes: '',
-  imageUri: null, ocrText: null, needsReview: false, createdAt: stamp, updatedAt: stamp, ...extra,
+  imageFile: null, ocrText: null, needsReview: false, vehicleId: null, clientId: null, gstNumber: null, gstMinor: null, createdAt: stamp, updatedAt: stamp, ...extra,
 });
 
 const settings = defaultSettings('US');
@@ -34,8 +34,10 @@ describe('summarise', () => {
     receipt('2026-11-01', 5000, 'tools'),
   ];
 
+  const log = { trips, receipts, vehicles: [], readings: [] };
+
   it('totals only what falls inside the month', () => {
-    const s = summarise(trips, receipts, settings, rangeFor('month', '2026-12-24', settings));
+    const s = summarise(log, settings, rangeFor('month', '2026-12-24', settings));
     expect(s.tripCount).toBe(3);
     expect(s.businessTripCount).toBe(2);
     expect(s.businessDistanceM).toBe(unitToMetres(10, 'mi') + unitToMetres(30, 'mi'));
@@ -48,7 +50,7 @@ describe('summarise', () => {
   });
 
   it('leaves fuel out of the savings estimate because the mileage rate covers it', () => {
-    const s = summarise(trips, receipts, settings, rangeFor('month', '2026-12-24', settings));
+    const s = summarise(log, settings, rangeFor('month', '2026-12-24', settings));
     expect(s.deductibleTotalMinor).toBe(3040 + 2500 + 9999);
     expect(s.estimatedSavingsMinor).toBe(Math.round((3040 + 2500 + 9999) * 0.22));
   });
@@ -63,7 +65,7 @@ describe('summarise', () => {
 describe('report output', () => {
   const trips = [trip('2026-12-02', 10, 'business', { notes: '=HYPERLINK("http://x")', endLabel: 'Acme, Inc.' })];
   const receipts = [receipt('2026-12-03', 1250, 'meals', { merchant: 'Joe\'s "Diner" <b>', notes: 'line1\nline2' })];
-  const report = buildReport(trips, receipts, settings, monthRange(2026, 12), 'December 2026', '24 Dec 2026');
+  const report = buildReport({ trips, receipts, vehicles: [], readings: [] }, settings, monthRange(2026, 12), 'December 2026', '24 Dec 2026');
 
   it('escapes CSV cells and neutralises formulas', () => {
     expect(csvCell('plain')).toBe('plain');
@@ -94,7 +96,7 @@ describe('report output', () => {
   });
 
   it('states when a period is empty', () => {
-    const empty = buildReport([], [], settings, monthRange(2026, 1), 'January 2026', '24 Dec 2026');
+    const empty = buildReport({ trips: [], receipts: [], vehicles: [], readings: [] }, settings, monthRange(2026, 1), 'January 2026', '24 Dec 2026');
     const html = reportToHtml(empty);
     expect(html).toContain('No trips in this period.');
     expect(html).toContain('No receipts in this period.');

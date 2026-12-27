@@ -12,6 +12,7 @@ import {
   type Receipt,
   type ReceiptCategory,
   type Trip,
+  type VehicleKind,
 } from '@/domain';
 import { receiptThumbnail } from '@/services/images';
 import { type IconName, ListRow, radius } from '@/ui';
@@ -29,11 +30,20 @@ export function mergeEntries(trips: readonly Trip[], receipts: readonly Receipt[
 
 export const CATEGORY_ICON: Record<ReceiptCategory, IconName> = {
   fuel: 'gas-station',
+  upkeep: 'car-wrench',
+  tolls: 'parking',
   meals: 'silverware-fork-knife',
   tools: 'hammer-wrench',
   supplies: 'package-variant-closed',
   software: 'laptop',
   other: 'dots-horizontal',
+};
+
+export const VEHICLE_ICON: Record<VehicleKind, IconName> = {
+  car: 'car',
+  motorbike: 'moped',
+  van: 'van-utility',
+  bicycle: 'bicycle',
 };
 
 export function tripTitle(trip: Trip): string {
@@ -45,7 +55,8 @@ export interface TripRowProps {
   trip: Trip;
   unit: DistanceUnit;
   currency: CurrencyCode;
-  deductionMinor: number;
+  /** Undefined when trips are not worth a sum each, as with actual costs. */
+  deductionMinor: number | undefined;
 }
 
 // Memoised with plain props: scrolling and typing in the search box no longer redraw every row.
@@ -58,7 +69,7 @@ export const TripRow = memo(function TripRow({ trip, unit, currency, deductionMi
       title={tripTitle(trip)}
       subtitle={`${formatDate(trip.date)}, ${business ? 'Business' : 'Personal'}${trip.source === 'gps' ? ', by GPS' : ''}`}
       value={formatDistance(trip.distanceM, unit)}
-      valueCaption={business ? formatMoney(deductionMinor, currency) : undefined}
+      valueCaption={business && deductionMinor !== undefined ? formatMoney(deductionMinor, currency) : undefined}
       onPress={() => router.push({ pathname: '/trip/[id]', params: { id: String(trip.id) } })}
       testID={`trip-row-${trip.id}`}
     />
@@ -71,8 +82,8 @@ export const ReceiptRow = memo(function ReceiptRow({ receipt }: { receipt: Recei
       icon={CATEGORY_ICON[receipt.category]}
       iconTone="neutral"
       leading={
-        receipt.imageUri ? (
-          <Image source={{ uri: receiptThumbnail(receipt.imageUri) }} resizeMethod="resize" style={styles.thumb} accessibilityIgnoresInvertColors />
+        receipt.imageFile ? (
+          <Image source={{ uri: receiptThumbnail(receipt.imageFile) }} resizeMethod="resize" style={styles.thumb} accessibilityIgnoresInvertColors />
         ) : undefined
       }
       title={receipt.merchant || 'Unnamed receipt'}

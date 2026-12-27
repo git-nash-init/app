@@ -9,7 +9,7 @@ export interface MeasuredTrip {
 
 /** A photographed receipt on its way to the form: the stored image plus whatever the scanner read. */
 export interface ReceiptScan {
-  imageUri: string;
+  imageFile: string;
   ocrText: string | null;
   parsed: ParsedReceipt | null;
   /** False when the photo was attached without text recognition. */

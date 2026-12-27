@@ -15,12 +15,12 @@ function detectDefaults(): Settings {
 function sanitise(stored: Partial<Settings> | null, fallback: Settings): Settings {
   if (!stored) return fallback;
   const region = stored.region && stored.region in REGIONS ? stored.region : fallback.region;
-  const hasRegionalRates = REGIONS[region].schedule !== null;
+  const { rateModes } = REGIONS[region];
   return {
     region,
     currency: stored.currency && CURRENCIES.includes(stored.currency) ? stored.currency : fallback.currency,
     distanceUnit: stored.distanceUnit === 'mi' || stored.distanceUnit === 'km' ? stored.distanceUnit : fallback.distanceUnit,
-    rateMode: stored.rateMode === 'regional' && hasRegionalRates ? 'regional' : stored.rateMode === 'custom' || !hasRegionalRates ? 'custom' : fallback.rateMode,
+    rateMode: stored.rateMode && rateModes.includes(stored.rateMode) ? stored.rateMode : rateModes[0],
     customRate: typeof stored.customRate === 'number' && stored.customRate >= 0 ? stored.customRate : fallback.customRate,
     taxRatePct:
       typeof stored.taxRatePct === 'number' && stored.taxRatePct >= 0 && stored.taxRatePct <= 100
@@ -64,13 +64,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   applyRegion: async (region) => {
     const preset = REGIONS[region];
     const current = get().settings;
+    const adopted = defaultSettings(region);
     const next: Settings =
       region === 'OTHER'
         ? { ...current, region, rateMode: 'custom' }
         : {
-            ...defaultSettings(region),
-            // A rate the user typed is kept for when they switch back to "custom".
-            customRate: current.customRate,
+            ...adopted,
+            // A rate the user typed is kept for when they switch back to "custom", unless it was in another currency.
+            customRate: adopted.currency === current.currency ? current.customRate : adopted.customRate,
             taxRatePct: preset.defaultTaxRatePct,
           };
     // Before the state update, so screens re-render with the new date style.

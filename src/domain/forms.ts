@@ -1,8 +1,8 @@
-import { monthName, monthRange, type DateRange } from './dates';
+import { formatDate, monthName, monthRange, type DateRange } from './dates';
 import { taxYearLabel, taxYearOf, taxYearRange } from './regions';
 import type { PeriodKind } from './summary';
-import type { DistanceUnit, IsoDate } from './types';
-import { metresToUnit, parseDecimal, toMinor, unitLabel, unitToMetres } from './units';
+import type { DistanceUnit, IsoDate, OdometerReading } from './types';
+import { formatDistance, metresToUnit, parseDecimal, toMinor, unitLabel, unitToMetres } from './units';
 
 /** Input checks shared by the step-by-step flows and the single-page edit forms. */
 
@@ -81,4 +81,24 @@ export function numberText(value: number): string {
 export function parseRate(text: string): number | null {
   const value = parseDecimal(text);
   return value === null || value > 100 ? null : value;
+}
+
+const MAX_ODOMETER = 2_000_000;
+
+/** An odometer only goes up, so a reading has to fit between the ones before and after it. */
+export function checkReading(
+  text: string,
+  date: IsoDate,
+  unit: DistanceUnit,
+  others: readonly Pick<OdometerReading, 'date' | 'readingM'>[]
+): { metres: number; error: string | null } {
+  const parsed = parseDecimal(text);
+  if (parsed === null || parsed > MAX_ODOMETER) return { metres: 0, error: `Enter the number on the odometer, in ${unitLabel(unit, 'long')}` };
+  const metres = unitToMetres(parsed, unit);
+  if (others.some((other) => other.date === date)) return { metres: 0, error: 'There is already a reading for this day. Delete it first, or pick another day.' };
+  const wrong = others.find((other) => (other.date < date && other.readingM > metres) || (other.date > date && other.readingM < metres));
+  if (wrong) {
+    return { metres: 0, error: `It was ${formatDistance(wrong.readingM, unit)} on ${formatDate(wrong.date)}. Check the number and the date.` };
+  }
+  return { metres, error: null };
 }

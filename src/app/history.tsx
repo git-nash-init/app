@@ -6,8 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdBanner } from '@/ads/sdk';
 import {
   CATEGORY_LABEL,
-  computeTripDeductions,
-  effectiveSchedule,
   formatMoney,
   formatMonthYear,
   inRange,
@@ -18,6 +16,7 @@ import {
 import { mergeEntries, ReceiptRow, TripRow, type Entry } from '@/features/activity';
 import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useLog, useWorth } from '@/store/useLog';
 import {
   Chip,
   Divider,
@@ -57,7 +56,8 @@ export default function HistoryScreen() {
   const [kind, setKind] = useState<Kind>('all');
   const [period, setPeriod] = useState<Period>('all');
 
-  const deductions = useMemo(() => computeTripDeductions(trips, effectiveSchedule(settings)), [trips, settings]);
+  const deductions = useWorth(useLog()).trips;
+  const actual = settings.rateMode === 'actual';
 
   const { sections, count, deductionMinor, receiptsMinor } = useMemo(() => {
     const range = period === 'all' ? null : rangeFor(period, todayIso(), settings);
@@ -122,7 +122,7 @@ export default function HistoryScreen() {
       {count > 0 ? (
         <Text variant="small" color="textMuted" testID="history-count">
           {count} {count === 1 ? 'entry' : 'entries'}
-          {kind !== 'receipts' ? `, ${formatMoney(deductionMinor, settings.currency)} mileage deduction` : ''}
+          {kind !== 'receipts' && !actual ? `, ${formatMoney(deductionMinor, settings.currency)} mileage deduction` : ''}
           {kind !== 'trips' ? `, ${formatMoney(receiptsMinor, settings.currency)} spent` : ''}
         </Text>
       ) : null}
@@ -135,13 +135,13 @@ export default function HistoryScreen() {
       <View style={{ backgroundColor: colors.surface }}>
         {index === 0 ? null : <Divider inset={ROW_INSET} />}
         {item.kind === 'trip' ? (
-          <TripRow trip={item.trip} unit={distanceUnit} currency={currency} deductionMinor={deductions.get(item.trip.id) ?? 0} />
+          <TripRow trip={item.trip} unit={distanceUnit} currency={currency} deductionMinor={actual ? undefined : (deductions.get(item.trip.id) ?? 0)} />
         ) : (
           <ReceiptRow receipt={item.receipt} />
         )}
       </View>
     ),
-    [colors.surface, currency, distanceUnit, deductions]
+    [colors.surface, currency, distanceUnit, deductions, actual]
   );
 
   return (

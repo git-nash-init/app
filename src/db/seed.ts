@@ -2,8 +2,7 @@ import { toIsoDate } from '@/domain/dates';
 import type { ReceiptCategory, Settings, TripPurpose } from '@/domain/types';
 import { unitToMetres } from '@/domain/units';
 
-import { insertReceipt } from './receiptsRepo';
-import { insertTrip } from './tripsRepo';
+import { insertEntry } from './tables';
 
 function daysAgo(days: number): string {
   const date = new Date();
@@ -34,7 +33,7 @@ const RECEIPTS: [number, string, number, ReceiptCategory, string][] = [
   [6, 'Paper & Ink Supply', 4412, 'supplies', 'Printer paper, toner'],
   [9, 'DesignSuite', 5499, 'software', 'Monthly subscription'],
   [13, 'Harbour Fuel', 4810, 'fuel', ''],
-  [20, 'Parking - City Centre', 1200, 'other', ''],
+  [20, 'Parking - City Centre', 1200, 'tolls', ''],
   [27, 'CodeHost', 2100, 'software', ''],
   [38, 'Office Warehouse', 6730, 'supplies', 'Label maker'],
   [52, 'Ironworks Tools', 8999, 'tools', 'Cordless drill'],
@@ -42,8 +41,10 @@ const RECEIPTS: [number, string, number, ReceiptCategory, string][] = [
 
 /** Sample data for development and store screenshots. Never called in release builds. */
 export async function seedSampleData(settings: Settings): Promise<void> {
+  // Amounts that look right in rupees.
+  const scale = settings.currency === 'INR' ? 40 : 1;
   for (const [ago, from, to, distance, purpose, notes] of TRIPS) {
-    await insertTrip({
+    await insertEntry('trips', {
       date: daysAgo(ago),
       startLabel: from,
       endLabel: to,
@@ -52,19 +53,25 @@ export async function seedSampleData(settings: Settings): Promise<void> {
       durationS: null,
       source: 'manual',
       notes,
+      vehicleId: null,
+      clientId: null,
     });
   }
   for (const [ago, merchant, amountMinor, category, notes] of RECEIPTS) {
-    await insertReceipt({
+    await insertEntry('receipts', {
       date: daysAgo(ago),
       merchant,
-      amountMinor,
+      amountMinor: amountMinor * scale,
       currency: settings.currency,
       category,
       notes,
-      imageUri: null,
+      imageFile: null,
       ocrText: null,
       needsReview: false,
+      vehicleId: null,
+      clientId: null,
+      gstNumber: null,
+      gstMinor: null,
     });
   }
 }

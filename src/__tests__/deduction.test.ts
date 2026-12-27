@@ -118,7 +118,7 @@ describe('region detection', () => {
     expect(defaultSettings('US')).toMatchObject({ region: 'US', currency: 'USD', distanceUnit: 'mi', rateMode: 'regional' });
     expect(defaultSettings('GB')).toMatchObject({ region: 'GB', currency: 'GBP', distanceUnit: 'mi' });
     expect(defaultSettings('CA')).toMatchObject({ region: 'CA', currency: 'CAD', distanceUnit: 'km' });
-    expect(defaultSettings('IN', 'INR', 'metric')).toMatchObject({ region: 'OTHER', currency: 'INR', distanceUnit: 'km' });
+    expect(defaultSettings('IN', 'INR', 'metric')).toMatchObject({ region: 'IN', currency: 'INR', distanceUnit: 'km', rateMode: 'actual', customRate: 0 });
     expect(defaultSettings('AU', 'AUD', 'metric')).toMatchObject({ currency: 'AUD' });
     expect(defaultSettings(null)).toMatchObject({ region: 'OTHER', currency: 'USD', rateMode: 'custom' });
   });

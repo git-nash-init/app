@@ -1,15 +1,15 @@
 import { parseReceipt, todayIso, type ReceiptInput, type RegionCode, type Settings } from '@/domain';
-import { storeReceiptImage, type PickedImage } from '@/services/images';
+import { receiptImageUri, storeReceiptImage, type PickedImage } from '@/services/images';
 import { recognizeReceipt } from '@/services/ocr';
 import { useDataStore } from '@/store/dataStore';
 import type { ReceiptScan } from '@/store/handoffStore';
 
 /** Compresses and stores the photo, then (optionally) reads it on-device. */
 export async function prepareDraft(image: PickedImage, useOcr: boolean, region: RegionCode): Promise<ReceiptScan> {
-  const imageUri = await storeReceiptImage(image);
-  if (!useOcr) return { imageUri, ocrText: null, parsed: null, scanned: false };
-  const { lines, text } = await recognizeReceipt(imageUri);
-  return { imageUri, ocrText: text || null, parsed: parseReceipt(lines, region, todayIso()), scanned: true };
+  const imageFile = await storeReceiptImage(image);
+  if (!useOcr) return { imageFile, ocrText: null, parsed: null, scanned: false };
+  const { lines, text } = await recognizeReceipt(receiptImageUri(imageFile));
+  return { imageFile, ocrText: text || null, parsed: parseReceipt(lines, region, todayIso()), scanned: true };
 }
 
 export function draftToInput(draft: ReceiptScan, settings: Settings): ReceiptInput {
@@ -20,10 +20,14 @@ export function draftToInput(draft: ReceiptScan, settings: Settings): ReceiptInp
     currency: settings.currency,
     category: draft.parsed?.category ?? 'other',
     notes: '',
-    imageUri: draft.imageUri,
+    imageFile: draft.imageFile,
     ocrText: draft.ocrText,
     // Nobody has looked at these values yet; the list shows a "Review" badge until someone does.
     needsReview: true,
+    vehicleId: null,
+    clientId: null,
+    gstNumber: null,
+    gstMinor: null,
   };
 }
 
@@ -49,7 +53,7 @@ export async function importBatch(
     try {
       const useOcr = index < ocrCount;
       const draft = await prepareDraft(images[index], useOcr, settings.region);
-      await useDataStore.getState().addReceipt(draftToInput(draft, settings));
+      await useDataStore.getState().add('receipts', draftToInput(draft, settings));
       result.saved++;
       if (useOcr) result.scanned++;
     } catch {

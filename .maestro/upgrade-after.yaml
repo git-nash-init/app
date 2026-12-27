@@ -1,0 +1,15 @@
+# After installing the new build over the published one: the entries are still there.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: open-history
+    timeout: 60000
+- tapOn:
+    id: open-history
+- extendedWaitUntil:
+    visible: '.*31.7 mi.*'
+    timeout: 15000
+- assertVisible: '.*Before Update Store.*'
+- takeScreenshot: 00-after-update

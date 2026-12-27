@@ -20,6 +20,8 @@ export interface ListRowProps {
   badge?: string;
   onPress?: () => void;
   chevron?: boolean;
+  /** Lets a subtitle that is a sentence run over several lines. */
+  wrap?: boolean;
   testID?: string;
 }
 
@@ -37,6 +39,7 @@ export const ListRow = memo(function ListRow({
   badge,
   onPress,
   chevron,
+  wrap,
   testID,
 }: ListRowProps) {
   const colors = useColors();
@@ -64,7 +67,7 @@ export const ListRow = memo(function ListRow({
           ) : null}
         </View>
         {subtitle ? (
-          <Text variant="small" color="textMuted" numberOfLines={1}>
+          <Text variant="small" color="textMuted" numberOfLines={wrap ? undefined : 1}>
             {subtitle}
           </Text>
         ) : null}

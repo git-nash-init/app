@@ -1,0 +1,69 @@
+# India, vehicles and the features built on them. Runs after smoke.yaml, on the entries it left.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-settings
+    timeout: 60000
+- tapOn:
+    id: tab-settings
+- scrollUntilVisible:
+    element:
+      id: region-IN
+    direction: DOWN
+- tapOn:
+    id: region-IN
+- scrollUntilVisible:
+    element:
+      id: open-vehicles
+    direction: DOWN
+- takeScreenshot: 20-india-settings
+- tapOn:
+    id: open-vehicles
+- tapOn:
+    id: add-vehicle
+- tapOn:
+    id: kind-motorbike
+- tapOn:
+    id: vehicle-name
+- inputText: 'Activa'
+- tapOn:
+    id: vehicle-save
+- extendedWaitUntil:
+    visible:
+      id: vehicle-Activa
+    timeout: 10000
+- tapOn:
+    id: vehicle-Activa
+- scrollUntilVisible:
+    element:
+      id: odometer-add
+    direction: DOWN
+- tapOn:
+    id: odometer-reading
+- inputText: '12400'
+- tapOn:
+    id: odometer-add
+- scrollUntilVisible:
+    element: '12,400 km'
+    direction: DOWN
+- takeScreenshot: 21-odometer
+- tapOn:
+    id: flow-close
+- tapOn:
+    id: flow-back
+- tapOn:
+    id: tab-dashboard
+- tapOn:
+    id: quick-trip
+- tapOn:
+    id: trip-distance
+- inputText: '18.5'
+- takeScreenshot: 22-india-trip
+- tapOn:
+    id: trip-save
+- extendedWaitUntil:
+    visible: '.*18.5 km.*'
+    timeout: 15000
+- takeScreenshot: 23-india-dashboard

@@ -16,15 +16,14 @@ export default function NewTripScreen() {
 
   const save = async (input: TripInput, deductionMinor: number) => {
     try {
-      await useDataStore.getState().addTrip(input);
+      await useDataStore.getState().add('trips', input);
     } catch {
       notify('Could not save', 'The trip was not saved. Please try again.');
       return;
     }
     leave();
-    celebrate(
-      input.purpose === 'business' ? `Trip saved. ${formatMoney(deductionMinor, useSettingsStore.getState().settings.currency)} deducted.` : 'Trip saved.'
-    );
+    const { currency } = useSettingsStore.getState().settings;
+    celebrate(deductionMinor > 0 ? `Trip saved. ${formatMoney(deductionMinor, currency)} deducted.` : 'Trip saved.');
     // A natural pause: the cap in ads/gating decides whether anything is shown.
     maybeShowInterstitial('log_saved').catch(() => undefined);
   };

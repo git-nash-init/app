@@ -41,6 +41,14 @@ export function currencySymbol(currency: CurrencyCode): string {
   return CURRENCY_SYMBOL[currency];
 }
 
+/** Indian grouping: the last three digits, then pairs. 12500000 becomes 1,25,00,000. */
+function groupLakhs(fixed: string): string {
+  const [whole, fraction] = fixed.split('.');
+  const head = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  const grouped = head ? `${head},${whole.slice(-3)}` : whole;
+  return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+}
+
 function groupThousands(fixed: string): string {
   const [whole, fraction] = fixed.split('.');
   const sign = whole.startsWith('-') ? '-' : '';
@@ -55,7 +63,8 @@ function groupThousands(fixed: string): string {
  */
 export function formatMoney(minor: number, currency: CurrencyCode, opts: { symbol?: boolean } = {}): string {
   const negative = minor < 0;
-  const body = groupThousands((Math.abs(minor) / 100).toFixed(2));
+  const fixed = (Math.abs(minor) / 100).toFixed(2);
+  const body = currency === 'INR' ? groupLakhs(fixed) : groupThousands(fixed);
   const prefix = opts.symbol === false ? '' : CURRENCY_SYMBOL[currency];
   return `${negative ? '-' : ''}${prefix}${body}`;
 }
