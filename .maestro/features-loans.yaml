@@ -43,7 +43,6 @@ appId: com.milesnap.app
     element:
       id: repayment-all
     direction: UP
-    centerElement: true
 - tapOn:
     id: repayment-all
 - tapOn:

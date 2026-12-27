@@ -64,13 +64,19 @@ if [ $status -eq 0 ]; then
     adb shell input keyevent KEYCODE_HOME
     adb shell svc power stayon true
     adb shell input keyevent KEYCODE_WAKEUP
-    # The app offers a day 30 days after the loan. The clock goes to just before nine and then runs
-    # by itself, as it would on a phone: Android misjudges alarms when it jumps past them.
+    # The app offers a day 30 days after the loan. Android gives itself an hour from nine to show it,
+    # so the clock goes to just after that hour. Much later would not do: with the phone on for only
+    # minutes, the end of the window would lie before it started, and Android then waits for ever.
     due=$(($(adb shell date +%s | tr -d '\r') + 30 * 86400))
-    adb shell date "$(date -u -d "@$due" +%m%d)0859$(date -u -d "@$due" +%Y).30"
+    day=$(date -u -d "@$due" +%m%d) year=$(date -u -d "@$due" +%Y)
+    announced() { adb shell dumpsys notification --noredact | grep -m1 "Meera is due to pay you back today"; }
+    adb shell date "${day}0855${year}.00"
+    sleep 10
+    [ -z "$(announced)" ] || { echo "The repayment was announced too early."; status=1; }
+    adb shell date "${day}1001${year}.00"
     shown=""
-    for _ in $(seq 1 120); do
-      shown=$(adb shell dumpsys notification --noredact | grep -m1 "Meera is due to pay you back today")
+    for _ in $(seq 1 36); do
+      shown=$(announced)
       [ -n "$shown" ] && break
       sleep 5
     done
