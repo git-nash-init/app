@@ -10,6 +10,7 @@ appId: com.milesnap.app
     element:
       id: open-loans
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: open-loans
 - tapOn:
@@ -42,6 +43,7 @@ appId: com.milesnap.app
     element:
       id: repayment-all
     direction: UP
+    centerElement: true
 - tapOn:
     id: repayment-all
 - tapOn:

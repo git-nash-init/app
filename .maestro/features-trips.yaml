@@ -11,9 +11,15 @@ appId: com.milesnap.app
 - tapOn:
     id: trip-distance
 - inputText: '12.4'
+- scrollUntilVisible:
+    element:
+      id: trip-from
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: trip-from
 - inputText: 'Depot'
+- pressKey: Enter
 - tapOn:
     id: trip-to
 - inputText: 'Harbour'
@@ -21,6 +27,7 @@ appId: com.milesnap.app
     element:
       id: trip-keep
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: trip-keep
 - tapOn:
@@ -35,6 +42,7 @@ appId: com.milesnap.app
     element:
       id: log-regular-0
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: log-regular-0
 # The confirmation goes away by itself; the way back stays.

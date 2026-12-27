@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { describeReminders, formatTime, WEEKDAYS, type Reminders } from '@/domain';
 import { repaymentTime, saveReminders } from '@/features/notifications';
@@ -64,7 +64,7 @@ export default function RemindersScreen() {
             ]}
           />
           <Text variant="small" color="textMuted">
-            Your phone shows these by itself, without a connection. To save battery it can be some minutes late.
+            Your phone shows these by itself, without a connection.{Platform.OS === 'android' ? ' To save battery, Android may show one up to an hour late.' : ''}
           </Text>
         </>
       ) : (

@@ -64,7 +64,7 @@ const dueId = (date: string) => `due-${date}`;
 
 async function schedule(reminders: Reminders, notices: readonly DueNotice[]): Promise<void> {
   const now = new Date();
-  // Android may show one some minutes late. Today's is then still waiting, and its time has
+  // Android may show one up to an hour late. Today's is then still waiting, and its time has
   // passed, so it could not be set again: leave it.
   const today = dueId(toIsoDate(now));
   const waiting = notices.some(({ date }) => dueId(date) === today) ? today : null;

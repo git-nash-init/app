@@ -62,12 +62,14 @@ if [ $status -eq 0 ]; then
   if adb root > /dev/null 2>&1 && sleep 5 && adb wait-for-device; then
     adb shell settings put global auto_time 0
     adb shell input keyevent KEYCODE_HOME
-    # The app offers a day 30 days after the loan. Late that day, because Android may hold it back a while.
-    day=$(date -u -d "@$(($(adb shell date +%s | tr -d '\r') + 30 * 86400))" +%m%d)
-    year=$(date -u -d "@$(($(adb shell date +%s | tr -d '\r') + 30 * 86400))" +%Y)
-    adb shell date "${day}2100${year}.00"
+    adb shell svc power stayon true
+    adb shell input keyevent KEYCODE_WAKEUP
+    # The app offers a day 30 days after the loan. The clock goes to just before nine and then runs
+    # by itself, as it would on a phone: Android misjudges alarms when it jumps past them.
+    due=$(($(adb shell date +%s | tr -d '\r') + 30 * 86400))
+    adb shell date "$(date -u -d "@$due" +%m%d)0859$(date -u -d "@$due" +%Y).30"
     shown=""
-    for _ in $(seq 1 24); do
+    for _ in $(seq 1 120); do
       shown=$(adb shell dumpsys notification --noredact | grep -m1 "Meera is due to pay you back today")
       [ -n "$shown" ] && break
       sleep 5

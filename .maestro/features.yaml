@@ -12,12 +12,14 @@ appId: com.milesnap.app
     element:
       id: region-IN
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: region-IN
 - scrollUntilVisible:
     element:
       id: open-vehicles
     direction: DOWN
+    centerElement: true
 - takeScreenshot: 20-india-settings
 - tapOn:
     id: open-vehicles
@@ -44,6 +46,7 @@ appId: com.milesnap.app
     element:
       id: odometer-add
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: odometer-reading
 - inputText: '12400'
@@ -51,6 +54,7 @@ appId: com.milesnap.app
     element:
       id: odometer-add
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: odometer-add
 - scrollUntilVisible:

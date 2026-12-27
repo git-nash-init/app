@@ -12,6 +12,7 @@ appId: com.milesnap.app
     element:
       id: open-backup
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: open-backup
 - takeScreenshot: 27-backup
@@ -30,6 +31,9 @@ appId: com.milesnap.app
     when:
       platform: iOS
     commands:
-      - tapOn: 'Close'
+      - swipe:
+          start: 50%, 62%
+          end: 50%, 97%
+      - waitForAnimationToEnd
 - tapOn:
     id: flow-back

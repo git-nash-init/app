@@ -10,6 +10,7 @@ appId: com.milesnap.app
     element:
       id: open-loans
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: open-loans
 - tapOn:
@@ -25,12 +26,14 @@ appId: com.milesnap.app
     element:
       id: loan-set-due
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: loan-set-due
 - scrollUntilVisible:
     element:
       id: notify-repayments
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: notify-repayments
 - tapOn:

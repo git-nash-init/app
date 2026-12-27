@@ -12,6 +12,7 @@ appId: com.milesnap.app
     element:
       id: open-reminders
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: open-reminders
 - tapOn:

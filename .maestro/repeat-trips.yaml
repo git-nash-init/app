@@ -69,3 +69,44 @@ appId: com.milesnap.app
                 optional: true
                 label: ${'LOST TEXT in ' + output.place}
 - takeScreenshot: 16-twelve-trips
+# Every name again in History, newest first. These have to pass: the log above shows a repeated step only once.
+- tapOn:
+    id: tab-dashboard
+- tapOn:
+    id: open-history
+- scrollUntilVisible:
+    element: '(?s).*Castle square.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Harbour office.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Tower block.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Garden centre.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Bridge street.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Forest office.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Lake school.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Green valley.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Station road.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*North market.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*River depot.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*Home office.*'
+    direction: DOWN

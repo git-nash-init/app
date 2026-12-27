@@ -12,6 +12,7 @@ appId: com.milesnap.app
     element:
       id: open-income
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: open-income
 - tapOn:
@@ -32,6 +33,7 @@ appId: com.milesnap.app
     element:
       id: open-year
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: open-year
 - extendedWaitUntil:
