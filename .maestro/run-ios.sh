@@ -29,10 +29,33 @@ flow() {
   done
   return 1
 }
+# What the phone itself did with each tap, to tell a tap that never came from one the app ignored.
+xcrun simctl spawn "$DEVICE" log stream --level debug --style compact --predicate \
+  'process == "MileSnap" AND subsystem == "com.apple.UIKit" AND category IN {"EventDispatch", "Gesture", "GestureEnvironment", "Gestures"}' \
+  > "$OUT/touches.log" 2>&1 &
+TOUCHES=$!
+trap 'kill "$TOUCHES" 2> /dev/null || true' EXIT
+# touches <screenshot> <seconds before> <seconds after>
+touches() {
+  local taken from to
+  taken=$(stat -f %m "$1")
+  from=$(date -r $((taken - $2)) "+%Y-%m-%d %H:%M:%S") to=$(date -r $((taken + $3)) "+%Y-%m-%d %H:%M:%S")
+  echo "== $(basename "$1"), $from to $to"
+  awk -v from="$from" -v to="$to" '($1 " " $2) >= from && ($1 " " $2) <= to' "$OUT/touches.log" | head -60 | cut -c1-260
+}
+tap_report() {
+  local shot
+  echo "Touch log: $(wc -l < "$OUT/touches.log") lines. 02-region is a tap that worked, for comparison."
+  for shot in $(find "$OUT" -name "02-region.png" -o -name "05-saved.png"); do touches "$shot" 8 3; done
+  for shot in $(find "$OUT" -name "tap-lost-*.png" | head -4); do touches "$shot" 16 -1; done
+}
 flow smoke || {
   xcrun simctl io "$DEVICE" screenshot "$OUT/last-screen.png" || true
   bash "$FLOWS/contact-sheet.sh" "$OUT"
   find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
+  # The usual reason so far is a tap without effect, and these are the taps to learn from.
+  flow tap-check || true
+  tap_report || true
   exit 1
 }
 status=0
@@ -40,20 +63,7 @@ flow repeat-trips || status=1
 for part in features features-trips features-clients features-reminders features-backup features-income features-loans features-due; do
   flow "$part" || status=1
 done
-# What the phone itself did with each tap, to tell a tap that never came from one the app ignored.
-xcrun simctl spawn "$DEVICE" log stream --level debug --style compact --predicate \
-  'process == "MileSnap" AND subsystem == "com.apple.UIKit" AND category IN {"EventDispatch", "Gesture", "GestureEnvironment", "Gestures"}' \
-  > "$OUT/touches.log" 2>&1 &
-TOUCHES=$!
 flow tap-check || status=1
-kill "$TOUCHES" || true
-echo "Touch log: $(wc -l < "$OUT/touches.log") lines. Its start, for comparison:"
-head -25 "$OUT/touches.log" | cut -c1-260
-find "$OUT" -maxdepth 1 -name "tap-lost-*.png" | sort | head -4 | while read -r shot; do
-  taken=$(stat -f %m "$shot")
-  from=$(date -r $((taken - 16)) "+%Y-%m-%d %H:%M:%S") to=$(date -r $((taken - 1)) "+%Y-%m-%d %H:%M:%S")
-  echo "== $(basename "$shot"), $from to $to"
-  awk -v from="$from" -v to="$to" '($1 " " $2) >= from && ($1 " " $2) <= to' "$OUT/touches.log" | head -40 | cut -c1-260
-done
+tap_report
 bash "$FLOWS/contact-sheet.sh" "$OUT"
 exit $status
