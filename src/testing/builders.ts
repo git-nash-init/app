@@ -1,4 +1,4 @@
-import type { Client, Income, OdometerReading, Receipt, Trip, Vehicle } from '@/domain/types';
+import type { Client, Income, Loan, LoanPayment, OdometerReading, Receipt, Trip, Vehicle } from '@/domain/types';
 import { unitToMetres } from '@/domain/units';
 
 /** Short ways to make entries in tests. Not imported by the app. */
@@ -28,6 +28,12 @@ export const aVehicle = (kind: Vehicle['kind'], extra: Partial<Vehicle> = {}): V
 export const aReading = (vehicleId: number, date: string, readingM: number): OdometerReading => ({ ...row(), vehicleId, date, readingM });
 
 export const aClient = (name: string, rate: number | null = null): Client => ({ ...row(), name, rate, retired: false });
+
+export const aLoan = (person: string, amountMinor: number, extra: Partial<Loan> = {}): Loan => ({
+  ...row(), direction: 'lent', person, amountMinor, currency: 'INR', date: '2026-12-01', dueDate: null, notes: '', ...extra,
+});
+
+export const aRepayment = (loanId: number, amountMinor: number, date = '2026-12-10'): LoanPayment => ({ ...row(), loanId, date, amountMinor });
 
 export const anIncome = (date: string, amountMinor: number, extra: Partial<Income> = {}): Income => ({
   ...row(), date, source: 'Client', amountMinor, currency: 'INR', clientId: null, notes: '', ...extra,

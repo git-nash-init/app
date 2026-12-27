@@ -130,4 +130,31 @@ export const MIGRATIONS: readonly string[] = [
   SET image_uri = substr(image_uri, length(rtrim(image_uri, replace(image_uri, '/', ''))) + 1)
   WHERE image_uri LIKE '%/%';
   `,
+  // v3: money lent and borrowed
+  `
+  CREATE TABLE loans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    direction TEXT NOT NULL CHECK (direction IN ('lent', 'borrowed')),
+    person TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0),
+    currency TEXT NOT NULL,
+    date TEXT NOT NULL,
+    due_date TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE loan_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uuid TEXT NOT NULL UNIQUE,
+    loan_id INTEGER NOT NULL REFERENCES loans (id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL CHECK (amount_minor >= 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX idx_loan_payments_loan ON loan_payments (loan_id);
+  `,
 ];

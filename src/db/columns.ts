@@ -1,4 +1,4 @@
-import type { Client, Income, InputOf, OdometerReading, Place, Receipt, SavedTrip, Trip, Vehicle } from '@/domain/types';
+import type { Client, Income, InputOf, Loan, LoanPayment, OdometerReading, Place, Receipt, SavedTrip, Trip, Vehicle } from '@/domain/types';
 
 /** Every kind of entry the user can make, by the name of its table. */
 export interface Entries {
@@ -10,6 +10,8 @@ export interface Entries {
   trips: Trip;
   receipts: Receipt;
   income: Income;
+  loans: Loan;
+  loanPayments: LoanPayment;
 }
 export type EntryKind = keyof Entries;
 
@@ -102,6 +104,22 @@ export const TABLES: { [K in EntryKind]: Columns<Entries[K]> } = {
       clientId: ['client_id', 'int?'],
       notes: ['notes', 'text'],
     },
+  },
+  loans: {
+    table: 'loans',
+    columns: {
+      direction: ['direction', 'text'],
+      person: ['person', 'text'],
+      amountMinor: ['amount_minor', 'int'],
+      currency: ['currency', 'text'],
+      date: ['date', 'text'],
+      dueDate: ['due_date', 'text?'],
+      notes: ['notes', 'text'],
+    },
+  },
+  loanPayments: {
+    table: 'loan_payments',
+    columns: { loanId: ['loan_id', 'int'], date: ['date', 'text'], amountMinor: ['amount_minor', 'int'] },
   },
 };
 

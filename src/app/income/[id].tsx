@@ -8,6 +8,9 @@ import { useDataStore } from '@/store/dataStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { DateField, EmptyState, Field, FlowScreen, celebrate, confirm, haptic, notify, toast } from '@/ui';
 
+/** Ten crore rupees: enough for a whole year in one entry. */
+const MAX_INCOME = 100_000_000;
+
 function IncomeForm({ income }: { income: Income | null }) {
   const home = useSettingsStore((state) => state.settings.currency);
   const currency = income?.currency ?? home;
@@ -22,7 +25,7 @@ function IncomeForm({ income }: { income: Income | null }) {
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const patch = (next: Partial<typeof initial>) => setValues((current) => ({ ...current, ...next }));
-  const { minor, error } = checkAmount(values.amount);
+  const { minor, error } = checkAmount(values.amount, 'Enter what you were paid', MAX_INCOME);
   const dirty = Object.keys(initial).some((key) => values[key as keyof typeof initial] !== initial[key as keyof typeof initial]);
 
   const save = async () => {

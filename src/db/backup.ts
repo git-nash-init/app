@@ -1,5 +1,5 @@
 import { isValidIsoDate } from '@/domain/dates';
-import { CURRENCIES, RECEIPT_CATEGORIES, VEHICLE_KINDS, type Settings } from '@/domain/types';
+import { CURRENCIES, LOAN_DIRECTIONS, RECEIPT_CATEGORIES, VEHICLE_KINDS, type Settings } from '@/domain/types';
 
 import { ENTRY_KINDS, TABLES, type ColumnType, type Entries, type EntryKind } from './columns';
 
@@ -9,13 +9,18 @@ import { ENTRY_KINDS, TABLES, type ColumnType, type Entries, type EntryKind } fr
  */
 export const BACKUP_JSON = 'milesnap.json';
 export const PHOTO_FOLDER = 'photos/';
-const FORMAT = 1;
+/** 2: money lent and borrowed. An app that does not know it must refuse the file, not drop entries quietly. */
+const FORMAT = 2;
 
 type Lists = { [K in EntryKind]: readonly Entries[K][] };
 type Fields = Record<string, unknown>;
 
 /** Fields that point at another entry. */
-const LINKS: Record<string, 'vehicles' | 'clients'> = { vehicleId: 'vehicles', clientId: 'clients' };
+const LINKED = ['vehicles', 'clients', 'loans'] as const;
+type Linked = (typeof LINKED)[number];
+const LINKS: Record<string, Linked> = { vehicleId: 'vehicles', clientId: 'clients', loanId: 'loans' };
+/** Entries that mean nothing without the one they belong to. */
+const PART_OF: Partial<Record<EntryKind, string>> = { readings: 'vehicleId', loanPayments: 'loanId' };
 
 export interface BackupContents {
   createdAt: string;
@@ -27,10 +32,7 @@ export interface BackupContents {
 }
 
 export function encodeBackup(lists: Lists, settings: Settings, createdAt: string): string {
-  const uuidOf = {
-    vehicles: new Map(lists.vehicles.map((vehicle) => [vehicle.id, vehicle.uuid])),
-    clients: new Map(lists.clients.map((client) => [client.id, client.uuid])),
-  };
+  const uuidOf = Object.fromEntries(LINKED.map((kind) => [kind, new Map(lists[kind].map((entry) => [entry.id, entry.uuid]))])) as Record<Linked, Map<number, string>>;
   const entries = Object.fromEntries(
     ENTRY_KINDS.map((kind) => [
       kind,
@@ -54,6 +56,7 @@ const ALLOWED: Record<string, readonly string[]> = {
   category: RECEIPT_CATEGORIES,
   currency: CURRENCIES,
   kind: VEHICLE_KINDS,
+  direction: LOAN_DIRECTIONS,
 };
 const MAX_TEXT = 20_000;
 const PHOTO_NAME = /^[A-Za-z0-9_-]+\.jpg$/;
@@ -64,7 +67,7 @@ function acceptable(kind: EntryKind, field: string, value: unknown, type: Column
   if (type.startsWith('int')) return Number.isSafeInteger(value) && (value as number) >= 0;
   if (type.startsWith('real')) return typeof value === 'number' && Number.isFinite(value) && value >= 0;
   if (typeof value !== 'string' || value.length > MAX_TEXT) return false;
-  if (field === 'date') return isValidIsoDate(value);
+  if (field === 'date' || field === 'dueDate') return isValidIsoDate(value);
   if (field === 'imageFile') return PHOTO_NAME.test(value);
   const allowed = ALLOWED[field === 'source' ? `source_${kind}` : field];
   return !allowed || allowed.includes(value);
@@ -124,8 +127,7 @@ export interface RestoreResult {
 /** Adds what is missing. An entry that is already on this phone is left exactly as it is. */
 export async function mergeBackup(backup: BackupContents, existing: Lists, insert: Insert): Promise<RestoreResult> {
   const result: RestoreResult = { added: 0, alreadyThere: 0 };
-  const idOf = { vehicles: new Map<string, number>(), clients: new Map<string, number>() };
-  for (const target of ['vehicles', 'clients'] as const) for (const entry of existing[target]) idOf[target].set(entry.uuid, entry.id);
+  const idOf = Object.fromEntries(LINKED.map((kind) => [kind, new Map(existing[kind].map((entry) => [entry.uuid, entry.id]))])) as Record<Linked, Map<string, number>>;
   let hasDefault = existing.vehicles.some((vehicle) => vehicle.isDefault);
 
   for (const kind of ENTRY_KINDS) {
@@ -139,14 +141,14 @@ export async function mergeBackup(backup: BackupContents, existing: Lists, inser
       for (const [field, target] of Object.entries(LINKS)) {
         if (field in fields) fields[field] = idOf[target].get(fields[field] as string) ?? null;
       }
-      // A reading without its vehicle means nothing.
-      if (kind === 'readings' && fields.vehicleId === null) continue;
+      const owner = PART_OF[kind];
+      if (owner && fields[owner] === null) continue;
       if (kind === 'vehicles') {
         fields.isDefault = fields.isDefault === true && !hasDefault;
         hasDefault ||= fields.isDefault === true;
       }
       const id = await insert(kind, fields, { uuid, createdAt, updatedAt });
-      if (kind === 'vehicles' || kind === 'clients') idOf[kind].set(uuid, id);
+      if (kind in idOf) idOf[kind as Linked].set(uuid, id);
       known.add(uuid);
       result.added++;
     }

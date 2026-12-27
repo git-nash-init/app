@@ -1,0 +1,57 @@
+# Money owed: lend, take a part repayment, then the rest. Works on its own, on any log.
+appId: com.milesnap.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-dashboard
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: open-loans
+    direction: DOWN
+- tapOn:
+    id: open-loans
+- tapOn:
+    id: add-loan
+- tapOn:
+    id: loan-amount
+- inputText: '500'
+- tapOn:
+    id: loan-person
+- inputText: 'Ravi'
+- tapOn:
+    id: loan-save
+- extendedWaitUntil:
+    visible:
+      id: loan-Ravi
+    timeout: 15000
+- takeScreenshot: 31-money-owed
+- tapOn:
+    id: loan-Ravi
+- tapOn:
+    id: repayment-amount
+- inputText: '200'
+- tapOn:
+    id: repayment-add
+- scrollUntilVisible:
+    element: 'Repayments so far'
+    direction: DOWN
+- takeScreenshot: 32-repayment
+- scrollUntilVisible:
+    element:
+      id: repayment-all
+    direction: UP
+- tapOn:
+    id: repayment-all
+- tapOn:
+    id: repayment-add
+- extendedWaitUntil:
+    visible: '(?s).*Ravi paid you back.*'
+    timeout: 15000
+- takeScreenshot: 33-paid-back
+- tapOn:
+    id: flow-back
+- scrollUntilVisible:
+    element: 'Paid back \(1\)'
+    direction: DOWN

@@ -35,7 +35,7 @@ interface DataState extends Lists {
   wipe: () => Promise<void>;
 }
 
-const EMPTY: Lists = { vehicles: [], readings: [], clients: [], places: [], savedTrips: [], trips: [], receipts: [], income: [] };
+const EMPTY: Lists = { vehicles: [], readings: [], clients: [], places: [], savedTrips: [], trips: [], receipts: [], income: [], loans: [], loanPayments: [] };
 
 /**
  * In-memory mirror of the database. A contractor's log is a few thousand rows at most,
@@ -75,8 +75,8 @@ export const useDataStore = create<DataState>((set, get) => {
       const photo = kind === 'receipts' ? get().receipts.find((receipt) => receipt.id === id)?.imageFile : null;
       await deleteEntry(kind, id);
       put(kind, rows(kind).filter((entry) => entry.id !== id));
-      // The database clears links to a removed vehicle or client itself, so read them back.
-      if (kind === 'vehicles' || kind === 'clients') await get().load();
+      // The database clears what hung on a removed vehicle, client or loan itself, so read it back.
+      if (kind === 'vehicles' || kind === 'clients' || kind === 'loans') await get().load();
       // The row is gone; a leftover image only wastes space, so a failure here is not surfaced.
       if (photo) deleteReceiptImage(photo);
     },

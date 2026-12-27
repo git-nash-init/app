@@ -39,7 +39,7 @@ export default function SettingsScreen() {
   const deleteEverything = async () => {
     const ok = await confirm({
       title: 'Delete everything you logged?',
-      message: `This permanently removes ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}, every receipt photo, and your vehicles, clients and saved trips from this device. This cannot be undone.`,
+      message: `This permanently removes ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}, every receipt photo, and your vehicles, clients, saved trips and money owed from this device. This cannot be undone.`,
       confirmLabel: 'Delete everything',
       destructive: true,
     });

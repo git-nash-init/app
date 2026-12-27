@@ -12,6 +12,8 @@ import {
   formatMoney,
   formatMonthYear,
   metresToUnit,
+  loanStates,
+  loanTotals,
   nextMilestone,
   numberText,
   rangeFor,
@@ -40,6 +42,8 @@ export default function DashboardScreen() {
   const worth = useWorth(log);
   const { trips, receipts } = log;
   const income = useDataStore((state) => state.income);
+  const loans = useDataStore((state) => state.loans);
+  const repayments = useDataStore((state) => state.loanPayments);
   const [period, setPeriod] = useState<PeriodKind>('month');
 
   const today = todayIso();
@@ -53,6 +57,7 @@ export default function DashboardScreen() {
     () => earningsOf(income, summary.deductibleTotalMinor, settings, rangeFor(period, today, settings)),
     [income, summary, settings, period, today]
   );
+  const owed = useMemo(() => loanTotals(loanStates(loans, repayments, today), settings.currency), [loans, repayments, today, settings.currency]);
   const advice = useMemo(
     () => (actual ? costsAdvice(vehicleCostsFor(log, taxYearStart, today, settings.currency)) : null),
     [actual, log, taxYearStart, today, settings.currency]
@@ -141,6 +146,20 @@ export default function DashboardScreen() {
           onPress={() => router.push('/income')}
           chevron
           testID="open-income"
+        />
+        <Divider inset={ROW_INSET} />
+        <ListRow
+          icon="hand-coin"
+          title="Money owed"
+          subtitle={
+            [owed.toGetMinor > 0 ? `Get back ${shortMoney(owed.toGetMinor)}` : '', owed.toPayMinor > 0 ? `Pay ${shortMoney(owed.toPayMinor)}` : '']
+              .filter(Boolean)
+              .join(' · ') || (settings.region === 'IN' ? 'Udhaar you gave and took' : 'What you lent and borrowed')
+          }
+          badge={owed.overdue > 0 ? `${owed.overdue} overdue` : undefined}
+          onPress={() => router.push('/loans')}
+          chevron
+          testID="open-loans"
         />
         <Divider inset={ROW_INSET} />
         <ListRow icon="chart-bar" title="Year by month" subtitle="This year against last year" onPress={() => router.push('/year')} chevron testID="open-year" />

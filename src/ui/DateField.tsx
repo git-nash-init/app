@@ -17,10 +17,12 @@ export interface DateFieldProps {
   label: string;
   value: IsoDate;
   onChange: (value: IsoDate) => void;
+  /** Days that have not come yet can be picked as well. */
+  future?: boolean;
 }
 
 /** Typed YYYY-MM-DD field. Browser preview only; phones get their native picker. */
-function TypedDateField({ label, value, onChange }: DateFieldProps) {
+function TypedDateField({ label, value, onChange, future }: DateFieldProps) {
   const [draft, setDraft] = useState(value);
   // Reset the typed text when the value changes from outside (derived state, no effect needed).
   const [syncedValue, setSyncedValue] = useState(value);
@@ -37,7 +39,7 @@ function TypedDateField({ label, value, onChange }: DateFieldProps) {
       error={draft !== value && !isValidIsoDate(draft) ? 'Use the format YYYY-MM-DD' : null}
       onChangeText={(text) => {
         setDraft(text);
-        if (isValidIsoDate(text) && text <= todayIso()) onChange(text);
+        if (isValidIsoDate(text) && (future || text <= todayIso())) onChange(text);
       }}
     />
   );
@@ -101,7 +103,7 @@ function PickerBox({ label, text, icon, hint, onPress }: { label: string; text: 
 
 /** Opens the platform's own date picker: a dialog on Android, a calendar in a sheet on iOS. */
 export function DateField(props: DateFieldProps) {
-  const { label, value, onChange } = props;
+  const { label, value, onChange, future } = props;
   const colors = useColors();
   const dark = useIsDark();
   const [open, setOpen] = useState(false);
@@ -116,7 +118,7 @@ export function DateField(props: DateFieldProps) {
     DateTimePickerAndroid.open({
       value: isoToDate(value),
       mode: 'date',
-      maximumDate: new Date(),
+      maximumDate: future ? undefined : new Date(),
       onChange: (event, date) => {
         if (event.type === 'set' && date) onChange(toIsoDate(date));
       },
@@ -133,7 +135,7 @@ export function DateField(props: DateFieldProps) {
             value={isoToDate(value)}
             mode="date"
             display="inline"
-            maximumDate={new Date()}
+            maximumDate={future ? undefined : new Date()}
             themeVariant={dark ? 'dark' : 'light'}
             accentColor={colors.amber}
             onChange={(_event, date) => {

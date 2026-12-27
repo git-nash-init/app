@@ -65,7 +65,7 @@ Accept the declarations and create the app.
 | **Data safety** | See 1.3. |
 | **Advertising ID** | **Yes**, the app uses an advertising ID. Purpose: **Advertising or marketing** (add **Analytics** and **Fraud prevention** if offered). The AdMob SDK adds the `AD_ID` permission automatically. |
 | **Government apps** | No. |
-| **Financial features** | "My app doesn't provide any financial features." MileSnap records expenses and income and shows estimates; it does not lend, bank, trade or give regulated advice. |
+| **Financial features** | "My app doesn't provide any financial features." MileSnap records expenses and income and shows estimates; it does not lend, bank, trade or give regulated advice. "Money owed" is a private note of what the user and people they know owe each other: it offers and arranges no loans and moves no money. Do not call MileSnap a loan app anywhere in the listing, or Play may apply its rules for lenders. |
 | **Health** | No health features. |
 
 Permissions: the build requests only Camera, foreground Location (precise and
@@ -78,7 +78,7 @@ while the trip timer is on screen; photos come from the Android photo picker.
 ### 1.3 Data safety form
 
 Play's definitions matter here: data is **collected** only if it leaves the device.
-Trips, receipts, receipt photos, income, clients and the GPS readings stay on the phone, so
+Trips, receipts, receipt photos, income, clients, money owed and the GPS readings stay on the phone, so
 they are **not** declared. Reports and backup files leave it only when the user shares them,
 which Play does not count as collection by the app. What is declared is what Google's SDKs inside the app transmit.
 
@@ -152,6 +152,7 @@ TAX-TIME REPORTS
 • Export a clean PDF or CSV for your accountant or your own records
 • Make a separate claim for each client
 • Log income and see roughly what to set aside for tax
+• Note money you lent or borrowed, and take off each repayment
 • Compare this year with last year, month by month
 • Search and edit your full history
 

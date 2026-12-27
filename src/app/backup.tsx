@@ -10,7 +10,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 export default function BackupScreen() {
   const colors = useColors();
-  const count = useDataStore((state) => state.trips.length + state.receipts.length + state.income.length + state.vehicles.length + state.clients.length);
+  const count = useDataStore((state) => state.trips.length + state.receipts.length + state.income.length + state.vehicles.length + state.clients.length + state.loans.length);
   const [busy, setBusy] = useState<string | null>(null);
 
   const run = async (task: (onProgress: Progress) => Promise<void>, start: string) => {
@@ -74,7 +74,7 @@ export default function BackupScreen() {
       <Card style={styles.notes}>
         <Text variant="bodyStrong">Before you save it</Text>
         <Text variant="small" color="textMuted">
-          Keep it somewhere other than this phone, such as Google Drive or your email. The file is not locked with a password: anyone who has it can read your trips and see your receipts.
+          Keep it somewhere other than this phone, such as Google Drive or your email. The file is not locked with a password: anyone who has it can read your trips, see your receipts and see who owes whom.
         </Text>
       </Card>
     </FlowScreen>

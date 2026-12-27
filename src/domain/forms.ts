@@ -25,10 +25,10 @@ export function amountText(minor: number | null | undefined): string {
   return minor && minor > 0 ? (minor / 100).toFixed(2) : '';
 }
 
-export function checkAmount(text: string): { minor: number; error: string | null } {
+export function checkAmount(text: string, missing = 'Enter the receipt total', most = MAX_RECEIPT_TOTAL): { minor: number; error: string | null } {
   const parsed = parseDecimal(text);
-  if (parsed === null || parsed <= 0) return { minor: 0, error: 'Enter the receipt total' };
-  if (parsed > MAX_RECEIPT_TOTAL) return { minor: 0, error: 'That total looks too large. Check the number.' };
+  if (parsed === null || parsed <= 0) return { minor: 0, error: missing };
+  if (parsed > most) return { minor: 0, error: 'That amount looks too large. Check the number.' };
   return { minor: toMinor(parsed), error: null };
 }
 

@@ -37,7 +37,7 @@ flow smoke || {
 }
 status=0
 flow repeat-trips || status=1
-for part in features features-trips features-clients features-reminders features-backup features-income; do
+for part in features features-trips features-clients features-reminders features-backup features-income features-loans; do
   flow "$part" || status=1
 done
 bash "$FLOWS/contact-sheet.sh" "$OUT"

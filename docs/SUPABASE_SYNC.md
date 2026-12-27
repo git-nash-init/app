@@ -8,7 +8,8 @@ Supabase project exists for the app.
 ## Why the local schema is already sync-ready
 
 `src/db/schema.ts` gives every row of every table with entries (`trips`, `receipts`,
-`vehicles`, `odometer_readings`, `clients`, `saved_trips`, `places`, `income`):
+`vehicles`, `odometer_readings`, `clients`, `saved_trips`, `places`, `income`,
+`loans`, `loan_payments`):
 
 | Column | Purpose for sync |
 |---|---|
@@ -81,12 +82,13 @@ create policy "own receipts" on public.receipts
   with check ((select auth.uid()) = user_id);
 ```
 
-The tables above predate vehicles, clients, saved trips, places and income. Create those the
+The tables above predate vehicles, clients, saved trips, places, income and
+loans. Create those the
 same way: the columns of `src/db/columns.ts`, plus `user_id`, `deleted_at`, an index on
 `(user_id, updated_at)` and the same policy. Three details differ from a plain copy:
 
-- Local rows point at each other by integer id (`vehicle_id`, `client_id`). Those ids mean
-  nothing on another phone, so send the `uuid` of the vehicle or client instead. The backup
+- Local rows point at each other by integer id (`vehicle_id`, `client_id`, `loan_id`). Those ids
+  mean nothing on another phone, so send the `uuid` of that row instead. The backup
   file already does this (`src/db/backup.ts`), and its import code can be reused.
 - `trips` and `receipts` gain `vehicle_uuid` and `client_uuid`; `receipts` also gains
   `gst_number text` and `gst_minor integer`.

@@ -128,6 +128,28 @@ export interface Income extends Row {
   notes: string;
 }
 
+export const LOAN_DIRECTIONS = ['lent', 'borrowed'] as const;
+export type LoanDirection = (typeof LOAN_DIRECTIONS)[number];
+
+/** Money between the user and one person. Neither income nor a cost, so it never touches the tax figures. */
+export interface Loan extends Row {
+  direction: LoanDirection;
+  person: string;
+  amountMinor: number;
+  currency: CurrencyCode;
+  date: IsoDate;
+  /** When it should be paid back, if that was agreed. */
+  dueDate: IsoDate | null;
+  notes: string;
+}
+
+/** Part or all of a loan paid back, in the loan's own currency. */
+export interface LoanPayment extends Row {
+  loanId: number;
+  date: IsoDate;
+  amountMinor: number;
+}
+
 /** Everything the totals are worked out from. */
 export interface LogBook {
   trips: readonly Trip[];

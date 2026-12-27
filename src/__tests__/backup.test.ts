@@ -4,13 +4,14 @@ import { BackupError, decodeBackup, encodeBackup, mergeBackup, type Insert } fro
 import { ENTRY_KINDS, type Entries, type EntryKind } from '@/db/columns';
 import { defaultSettings } from '@/domain';
 import { createZip, openZip, ZipError, type ByteSource } from '@/services/zip';
-import { aClient, anIncome, aReading, aReceipt, aTrip, aVehicle, km } from '@/testing/builders';
+import { aClient, aLoan, anIncome, aReading, aReceipt, aRepayment, aTrip, aVehicle, km } from '@/testing/builders';
 
 type Lists = { [K in EntryKind]: Entries[K][] };
-const empty = (): Lists => ({ vehicles: [], readings: [], clients: [], places: [], savedTrips: [], trips: [], receipts: [], income: [] });
+const empty = (): Lists => ({ vehicles: [], readings: [], clients: [], places: [], savedTrips: [], trips: [], receipts: [], income: [], loans: [], loanPayments: [] });
 
 const bike = aVehicle('motorbike', { isDefault: true, ownRate: 5.5 });
 const acme = aClient('Acme', 12);
+const loan = aLoan('Ravi', 500000, { dueDate: '2027-01-15' });
 const stamp = { createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' };
 const full = (): Lists => ({
   vehicles: [bike],
@@ -21,6 +22,8 @@ const full = (): Lists => ({
   trips: [aTrip('2026-05-02', km(20), { vehicleId: bike.id, clientId: acme.id }), aTrip('2026-05-03', km(3))],
   receipts: [aReceipt('2026-05-02', 50000, 'fuel', { imageFile: 'photo-1.jpg', gstNumber: '27AAPFU0939F1ZV', gstMinor: 1600, vehicleId: bike.id })],
   income: [anIncome('2026-05-04', 900000, { clientId: acme.id })],
+  loans: [loan],
+  loanPayments: [aRepayment(loan.id, 200000)],
 });
 
 /** A phone in memory. Row numbers start elsewhere, as they would on another phone. */
@@ -42,9 +45,10 @@ describe('backup and restore', () => {
   it('gives back identical entries on an empty phone', async () => {
     const other = phone(empty());
     const result = await mergeBackup(decodeBackup(text), other.lists, other.insert);
-    expect(result).toEqual({ added: 9, alreadyThere: 0 });
+    expect(result).toEqual({ added: 11, alreadyThere: 0 });
     expect(comparable(other.lists)).toEqual(JSON.parse(text).entries);
     expect(other.lists.trips[0].vehicleId).toBe(other.lists.vehicles[0].id);
+    expect(other.lists.loanPayments[0].loanId).toBe(other.lists.loans[0].id);
     expect(decodeBackup(text).settings).toEqual(defaultSettings('IN'));
   });
 
@@ -57,7 +61,7 @@ describe('backup and restore', () => {
     const result = await mergeBackup(same, device.lists, device.insert);
     expect(result.alreadyThere).toBe(3);
     expect(device.lists.trips[0].notes).toBe('changed since');
-    expect(await mergeBackup(same, device.lists, device.insert)).toEqual({ added: 0, alreadyThere: 9 });
+    expect(await mergeBackup(same, device.lists, device.insert)).toEqual({ added: 0, alreadyThere: 11 });
   });
 
   it('keeps one usual vehicle when both phones had one', async () => {
@@ -77,7 +81,7 @@ describe('backup and restore', () => {
     bad.entries.income[0].amountMinor = 'lots';
     const decoded = decodeBackup(JSON.stringify(bad));
     expect(decoded.rejected).toBe(4);
-    expect(ENTRY_KINDS.map((kind) => decoded.entries[kind].length)).toEqual([1, 1, 1, 1, 1, 0, 0, 0]);
+    expect(ENTRY_KINDS.map((kind) => decoded.entries[kind].length)).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 1, 1]);
   });
 });
 

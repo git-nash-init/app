@@ -57,6 +57,13 @@ export async function seedSampleData(settings: Settings): Promise<void> {
       clientId: null,
     });
   }
+  const loan = await insertEntry('loans', {
+    direction: 'lent', person: 'Ravi', amountMinor: 12500 * scale, currency: settings.currency, date: daysAgo(40), dueDate: daysAgo(3), notes: 'Phone repair',
+  });
+  await insertEntry('loanPayments', { loanId: loan.id, date: daysAgo(12), amountMinor: 5000 * scale });
+  await insertEntry('loans', {
+    direction: 'borrowed', person: 'Meera', amountMinor: 8000 * scale, currency: settings.currency, date: daysAgo(9), dueDate: null, notes: '',
+  });
   for (const [ago, merchant, amountMinor, category, notes] of RECEIPTS) {
     await insertEntry('receipts', {
       date: daysAgo(ago),

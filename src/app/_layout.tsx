@@ -94,8 +94,9 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas }, animation: 'slide_from_right' }}>
             <Stack.Screen name="trip/new" options={FORM} />
             <Stack.Screen name="receipt/new" options={FORM} />
-            <Stack.Screen name="trip/[id]" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="receipt/[id]" options={{ gestureEnabled: false }} />
+            {['trip/[id]', 'receipt/[id]', 'income/[id]', 'clients/[id]', 'vehicles/[id]', 'loans/[id]', 'loans/form'].map((name) => (
+              <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
+            ))}
           </Stack>
           <ToastHost />
         </ThemeProvider>

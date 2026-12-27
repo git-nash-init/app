@@ -19,6 +19,7 @@ contractors. Android and iOS app built with Expo (React Native) and TypeScript.
 | Regular trips | Suggested places, and trips kept for one-tap logging with Undo. |
 | Clients and jobs | Tag trips and receipts, set what a client pays per mile or km, and export a claim per client. |
 | Income and year | Income, profit after deductions and a rough amount to set aside for tax; month-by-month charts against last year. |
+| Money owed | What the user lent and borrowed (udhaar), per person, with part repayments and an optional day to pay it back. No interest, no contacts access, and never part of the tax figures. |
 | Receipts | Camera or photo picker, on-device ML Kit text recognition to prefill merchant, date and total, then one screen to check and categorise. Compressed image kept in app storage. |
 | Dashboard | Business distance, mileage deduction, receipt expenses and estimated tax savings for the month or tax year. |
 | History | Search, filter by type and period, tap to edit or delete. |

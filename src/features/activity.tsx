@@ -9,6 +9,7 @@ import {
   formatMoney,
   type CurrencyCode,
   type DistanceUnit,
+  type LoanDirection,
   type Receipt,
   type ReceiptCategory,
   type Trip,
@@ -38,6 +39,9 @@ export const CATEGORY_ICON: Record<ReceiptCategory, IconName> = {
   software: 'laptop',
   other: 'dots-horizontal',
 };
+
+/** Out of the wallet, or into it. */
+export const LOAN_ICON: Record<LoanDirection, IconName> = { lent: 'arrow-top-right', borrowed: 'arrow-bottom-left' };
 
 export const VEHICLE_ICON: Record<VehicleKind, IconName> = {
   car: 'car',
