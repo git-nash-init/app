@@ -40,5 +40,20 @@ flow repeat-trips || status=1
 for part in features features-trips features-clients features-reminders features-backup features-income features-loans features-due; do
   flow "$part" || status=1
 done
+# What the phone itself did with each tap, to tell a tap that never came from one the app ignored.
+xcrun simctl spawn "$DEVICE" log stream --level debug --style compact --predicate \
+  'process == "MileSnap" AND subsystem == "com.apple.UIKit" AND category IN {"EventDispatch", "Gesture", "GestureEnvironment", "Gestures"}' \
+  > "$OUT/touches.log" 2>&1 &
+TOUCHES=$!
+flow tap-check || status=1
+kill "$TOUCHES" || true
+echo "Touch log: $(wc -l < "$OUT/touches.log") lines. Its start, for comparison:"
+head -25 "$OUT/touches.log" | cut -c1-260
+find "$OUT" -maxdepth 1 -name "tap-lost-*.png" | sort | head -4 | while read -r shot; do
+  taken=$(stat -f %m "$shot")
+  from=$(date -r $((taken - 16)) "+%Y-%m-%d %H:%M:%S") to=$(date -r $((taken - 1)) "+%Y-%m-%d %H:%M:%S")
+  echo "== $(basename "$shot"), $from to $to"
+  awk -v from="$from" -v to="$to" '($1 " " $2) >= from && ($1 " " $2) <= to' "$OUT/touches.log" | head -40 | cut -c1-260
+done
 bash "$FLOWS/contact-sheet.sh" "$OUT"
 exit $status

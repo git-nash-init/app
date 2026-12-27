@@ -1,0 +1,51 @@
+# iPhone only, and last: it leaves 24 short trips behind. In three of about four hundred taps, the button at
+# the bottom of a page did nothing the first time, twice with the keyboard open. This saves the same trip over
+# and over, counts such taps and fails if there is one. run-ios.sh then prints what the phone did with them.
+appId: com.milesnap.app
+---
+- evalScript: ${output.taps = 0; output.lost = 0}
+- repeat:
+    times: 8
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible:
+            id: quick-trip
+          timeout: 90000
+      - repeat:
+          times: 3
+          commands:
+            - tapOn:
+                id: quick-trip
+            - extendedWaitUntil:
+                visible:
+                  id: trip-distance
+                timeout: 15000
+            - tapOn:
+                id: trip-distance
+            - inputText: '3'
+            - evalScript: ${output.taps = output.taps + 1}
+            - tapOn:
+                id: trip-save
+            - extendedWaitUntil:
+                notVisible:
+                  id: trip-save
+                timeout: 6000
+                optional: true
+            - runFlow:
+                when:
+                  visible:
+                    id: trip-save
+                commands:
+                  - evalScript: ${output.lost = output.lost + 1}
+                  - takeScreenshot: ${'tap-lost-' + output.taps}
+                  - tapOn:
+                      id: trip-save
+            - extendedWaitUntil:
+                visible:
+                  id: quick-trip
+                timeout: 15000
+- assertTrue:
+    condition: ${output.lost === 0}
+    label: ${'Taps without effect - ' + output.lost + ' of ' + output.taps}
