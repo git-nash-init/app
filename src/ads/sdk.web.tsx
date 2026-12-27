@@ -1,3 +1,4 @@
+import { useAdsStore } from './store';
 import type { RewardedResult } from './types';
 
 /**
@@ -6,6 +7,8 @@ import type { RewardedResult } from './types';
  */
 
 export function initAds(): Promise<void> {
+  // Never `ready`: no ad will come.
+  useAdsStore.getState().setStatus({ settled: true });
   return Promise.resolve();
 }
 
@@ -21,6 +24,7 @@ export function showInterstitialIfLoaded(): Promise<boolean> {
   return Promise.resolve(false);
 }
 
+/** No ad can come here, so no space is reserved for one either. */
 export function AdBanner() {
   return null;
 }

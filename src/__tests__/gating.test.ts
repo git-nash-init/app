@@ -1,5 +1,7 @@
 import {
   ADS_FOR_EXPORT_PASS,
+  BANNER_RETRY_MS,
+  bannerHeight,
   canExport,
   consumeExport,
   consumeScans,
@@ -9,6 +11,7 @@ import {
   grantExportPass,
   initialEntitlements,
   INTERSTITIAL_WARMUP_MS,
+  mayReserveBanner,
   newSession,
   SCANS_PER_REWARD,
   scansRemaining,
@@ -86,5 +89,30 @@ describe('interstitial frequency cap', () => {
     const s = { ...newSession(T0), interstitialsShown: 1, savedLogs: 8 };
     expect(shouldShowInterstitial(s, 'log_saved', warm)).toBe(false);
     expect(shouldShowInterstitial(s, 'export_completed', warm)).toBe(false);
+  });
+});
+
+describe('space for the banner', () => {
+  const pending = { ready: false, settled: false, bannerEmptyAt: null };
+
+  it('is kept while an ad may still come, and not once it cannot', () => {
+    expect(mayReserveBanner(pending, T0)).toBe(true);
+    expect(mayReserveBanner({ ...pending, ready: true, settled: true }, T0)).toBe(true);
+    expect(mayReserveBanner({ ...pending, settled: true }, T0)).toBe(false);
+  });
+
+  it('is not kept again right after it stayed empty', () => {
+    const empty = { ready: true, settled: true, bannerEmptyAt: T0 };
+    expect(mayReserveBanner(empty, T0 + BANNER_RETRY_MS - 1)).toBe(false);
+    expect(mayReserveBanner(empty, T0 + BANNER_RETRY_MS)).toBe(true);
+  });
+
+  it('is as tall as the last banner at this width, or else as tall as one may be', () => {
+    expect(bannerHeight('android', 411, 914, { width: 411, height: 104 })).toBe(104);
+    expect(bannerHeight('android', 800, 914, { width: 411, height: 104 })).toBe(150);
+    expect(bannerHeight('android', 320, 600, null)).toBe(120);
+    expect(bannerHeight('ios', 375, 667, null)).toBe(90);
+    expect(bannerHeight('ios', 320, 480, null)).toBe(72);
+    expect(bannerHeight('ios', 320, 200, null)).toBe(50);
   });
 });

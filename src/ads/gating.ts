@@ -1,5 +1,7 @@
 import type { IsoDate } from '@/domain/types';
 
+import type { AdsStatus, BannerSize } from './types';
+
 /**
  * Pure rules for what ads unlock and how often full-screen ads may appear.
  * No SDK imports here, so the rules are unit-tested with a fake clock.
@@ -13,6 +15,10 @@ export const SAVES_PER_INTERSTITIAL = 4;
 export const MAX_INTERSTITIALS_PER_SESSION = 1;
 /** No full-screen ad in the first minute, so a cold start can never open with one. */
 export const INTERSTITIAL_WARMUP_MS = 60_000;
+/** How long space stays reserved for a banner that has not arrived. */
+export const BANNER_WAIT_MS = 10_000;
+/** After space was reserved for nothing, how long pages go without it. Offline, it would flash on every page. */
+export const BANNER_RETRY_MS = 60_000;
 
 export interface Entitlements {
   /** Single-use exports earned from one rewarded ad each. */
@@ -92,4 +98,22 @@ export function shouldShowInterstitial(state: SessionAdState, trigger: Interstit
   if (now - state.startedAt < INTERSTITIAL_WARMUP_MS) return false;
   if (trigger === 'export_completed') return true;
   return state.savedLogs > 0 && state.savedLogs % SAVES_PER_INTERSTITIAL === 0;
+}
+
+/** Whether a page being opened should keep space for a banner: one may still come, and the last try is not recent. */
+export function mayReserveBanner(status: Pick<AdsStatus, 'ready' | 'settled' | 'bannerEmptyAt'>, now: number): boolean {
+  if (status.settled && !status.ready) return false;
+  return status.bannerEmptyAt === null || now - status.bannerEmptyAt >= BANNER_RETRY_MS;
+}
+
+/**
+ * The height to reserve before the SDK has said how tall the banner is. The SDK picks the
+ * height itself, so this is the last one seen at this window width or, before that, the most
+ * it may be: a share of the screen's longer side, within limits. The ads library asks for the
+ * large banner on Android and the standard one on iOS.
+ */
+export function bannerHeight(os: string, windowWidth: number, screenLongSide: number, known: BannerSize | null): number {
+  if (known?.width === windowWidth) return known.height;
+  const [share, most] = os === 'ios' ? [0.15, 90] : [0.2, 150];
+  return Math.round(Math.min(most, Math.max(50, screenLongSide * share)));
 }

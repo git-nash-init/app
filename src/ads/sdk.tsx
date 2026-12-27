@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 import mobileAds, {
   AdEventType,
   AdsConsent,
@@ -13,6 +14,7 @@ import mobileAds, {
 } from 'react-native-google-mobile-ads';
 
 import { adUnitIds } from './config';
+import { BANNER_WAIT_MS, bannerHeight, mayReserveBanner } from './gating';
 import { useAdsStore } from './store';
 import type { RewardedResult } from './types';
 
@@ -33,6 +35,7 @@ export function initAds(): Promise<void> {
   if (useAdsStore.getState().ready) return Promise.resolve();
   initialising ??= run().finally(() => {
     initialising = null;
+    useAdsStore.getState().setStatus({ settled: true });
   });
   return initialising;
 }
@@ -221,25 +224,87 @@ export function showInterstitialIfLoaded(): Promise<boolean> {
   });
 }
 
+function mayReserveNow(): boolean {
+  return mayReserveBanner(useAdsStore.getState(), Date.now());
+}
+
+function heightToReserve(): number {
+  const screen = Dimensions.get('screen');
+  return bannerHeight(Platform.OS, Dimensions.get('window').width, Math.max(screen.width, screen.height), useAdsStore.getState().bannerSize);
+}
+
 /**
- * Anchored adaptive banner. Renders nothing until consent is resolved, and collapses to
- * zero height if no ad fills, so it never leaves an empty box or covers content.
+ * Anchored adaptive banner in space that is reserved before the ad arrives, so an ad never
+ * pushes the page about or lands under a finger that was reaching for a row.
+ *
+ * The space is given back when no ad will come: no consent, a failed load (at once when
+ * offline), or no answer within `BANNER_WAIT_MS`. So it never leaves an empty box. Once given
+ * back it stays closed while the page is in view, and is tried again on a later visit.
  */
 export function AdBanner() {
   const ready = useAdsStore((state) => state.ready);
-  const [failed, setFailed] = useState(false);
-  if (!ready || failed) return null;
+  const settled = useAdsStore((state) => state.settled);
+  const [slot, setSlot] = useState<'waiting' | 'filled' | 'closed'>(() => (mayReserveNow() ? 'waiting' : 'closed'));
+  const [height, setHeight] = useState(heightToReserve);
+
+  // Ads turned out not to be allowed.
+  if (slot === 'waiting' && settled && !ready) setSlot('closed');
+
+  // A visit to the page is the one moment its layout may change.
+  useFocusEffect(
+    useCallback(() => {
+      setHeight(heightToReserve());
+      if (mayReserveNow()) setSlot((current) => (current === 'closed' ? 'waiting' : current));
+    }, [])
+  );
+
+  const giveBack = useCallback(() => {
+    setSlot('closed');
+    useAdsStore.getState().setStatus({ bannerEmptyAt: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (slot !== 'waiting') return;
+    const timer = setTimeout(giveBack, BANNER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [slot, giveBack]);
+
+  if (slot === 'closed') return null;
+
+  const measured = (size: { height: number }, adShown: boolean) => {
+    const actual = Math.round(size.height);
+    if (actual <= 0) return;
+    // Before the ad, take the exact height. With an ad up, only ever grow, so that it is not cut off.
+    setHeight((reserved) => (adShown ? Math.max(reserved, actual) : actual));
+    useAdsStore
+      .getState()
+      .rememberBannerSize({ width: Dimensions.get('window').width, height: actual })
+      .catch(() => undefined);
+  };
+
   return (
-    <View style={styles.banner} accessibilityLabel="Advertisement">
-      <BannerAd
-        unitId={adUnitIds.banner}
-        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-        onAdFailedToLoad={() => setFailed(true)}
-      />
+    <View style={[styles.banner, { height }]} accessibilityLabel={slot === 'filled' ? 'Advertisement' : undefined} testID="ad-banner">
+      {ready ? (
+        <BannerAd
+          unitId={adUnitIds.banner}
+          size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+          onSizeChange={(size) => measured(size, slot === 'filled')}
+          onAdLoaded={(size) => {
+            measured(size, true);
+            setSlot('filled');
+            useAdsStore.getState().setStatus({ bannerEmptyAt: null });
+          }}
+          onAdFailedToLoad={() => {
+            // Also reported when a refresh fails; the ad already up then stays.
+            if (slot === 'waiting') giveBack();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { alignItems: 'center', width: '100%' },
+  // Against the bottom edge, so the ad stays put even if the height above it is corrected.
+  banner: { alignItems: 'center', justifyContent: 'flex-end', width: '100%' },
 });

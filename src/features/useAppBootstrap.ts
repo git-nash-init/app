@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { initAds } from '@/ads/sdk';
+import { useAdsStore } from '@/ads/store';
 import { seedSampleData } from '@/db/seed';
 import { onRepaymentTap } from '@/services/reminders';
 import { useDataStore } from '@/store/dataStore';
@@ -36,6 +37,7 @@ export function useAppBootstrap(): { boot: BootState; retry: () => void } {
           useEntitlementsStore.getState().load(),
           useOnboardingStore.getState().load(),
           useRemindersStore.getState().load(),
+          useAdsStore.getState().load(),
         ]);
 
         // Development builds start with sample data so every screen has something to show.
