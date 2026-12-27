@@ -25,12 +25,17 @@ appId: com.milesnap.app
 - tapOn:
     id: income-amount
 - inputText: '125000'
+# The field, and further down the saved figure: a run once saved 1.00 here, and nothing noticed.
+- extendedWaitUntil:
+    visible: '125000'
+    timeout: 5000
 - tapOn:
     id: income-save
 - extendedWaitUntil:
     visible:
       id: set-aside
     timeout: 15000
+- assertVisible: '(?s).*1,25,000.00.*'
 - takeScreenshot: 29-income
 - tapOn:
     id: flow-back

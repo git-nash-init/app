@@ -24,7 +24,8 @@ flow() {
   for try in 1 2; do
     result=0
     (cd "$OUT" && maestro --device "$DEVICE" test --debug-output "$OUT/debug-$1" "$FLOWS/$1.yaml") 2>&1 | tee "$log" || result=1
-    if [ "$result" = 0 ] || ! grep -q "iOS driver not ready" "$log"; then return "$result"; fi
+    [ "$result" = 0 ] && return 0
+    if ! grep -q "iOS driver not ready" "$log"; then last_taps "$1"; return 1; fi
     echo "The test tool did not start; trying once more."
   done
   return 1
@@ -41,7 +42,16 @@ touches() {
   taken=$(stat -f %m "$1")
   from=$(date -r $((taken - $2)) "+%Y-%m-%d %H:%M:%S") to=$(date -r $((taken + $3)) "+%Y-%m-%d %H:%M:%S")
   echo "== $(basename "$1"), $from to $to"
-  awk -v from="$from" -v to="$to" '($1 " " $2) >= from && ($1 " " $2) <= to' "$OUT/touches.log" | head -60 | cut -c1-260
+  awk -v from="$from" -v to="$to" '($1 " " $2) >= from && ($1 " " $2) <= to && /to window:/' "$OUT/touches.log" | head -30 | cut -c1-23
+}
+# last_taps <flow>: the last steps of a failed flow beside the last touches that reached the app, two per tap.
+last_taps() {
+  local steps
+  steps=$(find "$OUT/debug-$1" -name maestro.log | sort | tail -1)
+  echo "Last steps of $1:"
+  [ -z "$steps" ] || grep -E "(RUNNING|COMPLETED|FAILED)$" "$steps" | tail -12 | cut -c1-170 || true
+  echo "Last touches that reached the app:"
+  grep "to window:" "$OUT/touches.log" | tail -12 | cut -c1-23 || true
 }
 tap_report() {
   local shot
@@ -49,21 +59,18 @@ tap_report() {
   for shot in $(find "$OUT" -name "02-region.png" -o -name "05-saved.png"); do touches "$shot" 8 3; done
   for shot in $(find "$OUT" -name "tap-lost-*.png" | head -4); do touches "$shot" 16 -1; done
 }
-flow smoke || {
-  xcrun simctl io "$DEVICE" screenshot "$OUT/last-screen.png" || true
-  bash "$FLOWS/contact-sheet.sh" "$OUT"
-  find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
-  # The usual reason so far is a tap without effect, and these are the taps to learn from.
-  flow tap-check || true
-  tap_report || true
-  exit 1
-}
 status=0
+# A failure here no longer hides the other parts: each starts the app afresh.
+flow smoke || {
+  status=1
+  xcrun simctl io "$DEVICE" screenshot "$OUT/last-screen.png" || true
+  find ~/Library/Logs/DiagnosticReports -name "MileSnap*" -newer "$OUT/devices.txt" -exec head -c 6000 {} \; || true
+}
 flow repeat-trips || status=1
 for part in features features-trips features-clients features-reminders features-backup features-income features-loans features-due; do
   flow "$part" || status=1
 done
 flow tap-check || status=1
-tap_report
+tap_report || true
 bash "$FLOWS/contact-sheet.sh" "$OUT"
 exit $status

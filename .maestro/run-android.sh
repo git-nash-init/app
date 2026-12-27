@@ -29,7 +29,13 @@ adb logcat -c
 drive=$!
 trap 'kill $drive 2> /dev/null' EXIT
 
-run() { (cd "$OUT" && maestro test --debug-output "$OUT/debug-$1" "$FLOWS/$1.yaml") || status=1; }
+run() {
+  (cd "$OUT" && maestro test --debug-output "$OUT/debug-$1" "$FLOWS/$1.yaml") && return
+  status=1
+  # Whether the phone started the app, stopped it, or never got as far.
+  echo "What the phone did with the app before $1 failed:"
+  adb logcat -d -b events,system,crash -v time | grep "$APP" | tail -40 | cut -c1-220 || true
+}
 
 status=0
 # People update from the published build, so their entries have to survive that.

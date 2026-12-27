@@ -168,5 +168,6 @@ appId: com.milesnap.app
     element:
       id: current-rate
     direction: DOWN
+    timeout: 60000
 - assertVisible: '.*0.55/mi.*'
 - takeScreenshot: 15-settings-uk

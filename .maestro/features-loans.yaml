@@ -23,6 +23,9 @@ appId: com.milesnap.app
 - tapOn:
     id: loan-amount
 - inputText: '500'
+- extendedWaitUntil:
+    visible: '500'
+    timeout: 5000
 - tapOn:
     id: loan-person
 - inputText: 'Ravi'
@@ -38,12 +41,22 @@ appId: com.milesnap.app
 - tapOn:
     id: repayment-amount
 - inputText: '200'
+- extendedWaitUntil:
+    visible: '200'
+    timeout: 5000
 - tapOn:
     id: repayment-add
 - scrollUntilVisible:
     element: 'Repayments so far'
     direction: DOWN
 - takeScreenshot: 32-repayment
+# Closes the iPhone's keypad, which leaves this button half hidden behind the one below.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 30%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 4000
 - scrollUntilVisible:
     element:
       id: repayment-all
