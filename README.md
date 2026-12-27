@@ -129,6 +129,7 @@ All limits are constants in [`src/ads/gating.ts`](src/ads/gating.ts) and are uni
 | Scans added by one rewarded ad | 10 (same day only) |
 | Export | 1 rewarded ad = 1 export, or 2 ads = unlimited for 24 hours |
 | Interstitial | After a completed export or every 4th saved log, at most 1 per session, never in the first 60 seconds |
+| Banner | Its space is reserved before the ad arrives, so nothing moves under a finger. Given back when no ad comes (no consent, offline, or 10 seconds without an answer) and tried again on a later visit, 60 seconds on at the earliest |
 | No ad available | The feature unlocks anyway, so the app never dead-ends offline |
 
 ## Layout

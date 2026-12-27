@@ -59,7 +59,7 @@ if [ $status -eq 0 ]; then
   for look in 1 2 3 4 5 6 7 8; do
     adb exec-out screencap -p > "$OUT/15-ad-space-$look.png"
     adb shell uiautomator dump /sdcard/page.xml > /dev/null 2>&1 &&
-      adb shell cat /sdcard/page.xml | grep -o 'resource-id="ad-slot"[^>]*bounds="[^"]*"' | grep -o '\[.*\]'
+      adb shell cat /sdcard/page.xml | grep -o 'resource-id="ad-banner"[^>]*bounds="[^"]*"' | grep -o '\[.*\]'
   done | tee "$OUT/ad-space.txt"
   echo "Places the ad's space was seen in: $(sort -u "$OUT/ad-space.txt" | wc -l)"
   if [ "$(sort -u "$OUT/ad-space.txt" | wc -l)" -gt 1 ]; then echo "The page moved when the ad came."; status=1; fi

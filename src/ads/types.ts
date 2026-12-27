@@ -4,8 +4,16 @@ export type RewardedResult = 'earned' | 'dismissed' | 'unavailable';
 export interface AdsStatus {
   /** Consent has been resolved and the SDK initialised; ads may be requested. */
   ready: boolean;
-  /** The first attempt to get ready is over. Until then an ad may still come. */
+  /** Start-up has an outcome: from here on, no ad comes unless `ready` is true. */
   settled: boolean;
   /** The user is in a region where a "privacy choices" entry point must stay available. */
   privacyOptionsRequired: boolean;
+  /** Epoch ms when space kept for a banner was last given back without an ad; null once one has shown. */
+  bannerEmptyAt: number | null;
+}
+
+/** The real height of a banner, and the window width it was measured at. */
+export interface BannerSize {
+  width: number;
+  height: number;
 }

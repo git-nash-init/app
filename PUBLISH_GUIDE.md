@@ -464,6 +464,8 @@ the two are signed with different keys and Android will not install one over the
 - [ ] Switch the phone between light and dark theme: every page follows and stays readable.
 - [ ] Set the phone region to a EU country or the UK: the consent form appears before any ad.
 - [ ] Banner shows at the bottom of Dashboard and History, and nowhere else.
+- [ ] Open the Dashboard and watch the bottom row while the banner loads: the ad fills empty space and no row moves.
+- [ ] In airplane mode, close and reopen the app: the empty space at the bottom of the Dashboard closes within ten seconds, and History opens without it.
 - [ ] Log Mileage › GPS trip timer: allow location, drive or walk; distance increases; stopping opens the trip screen with the distance filled in.
 - [ ] Log Mileage › Enter a trip: type a distance, the deduction sign updates, **Save trip** stays reachable above the keyboard.
 - [ ] Receipts: scan a real receipt; merchant, date and total are filled in on the receipt screen; the photo is attached after saving.

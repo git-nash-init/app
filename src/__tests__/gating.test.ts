@@ -1,15 +1,17 @@
 import {
   ADS_FOR_EXPORT_PASS,
+  BANNER_RETRY_MS,
+  bannerHeight,
   canExport,
   consumeExport,
   consumeScans,
-  expectedBannerHeight,
   FREE_SCANS_PER_DAY,
   grantBonusScans,
   grantExportCredit,
   grantExportPass,
   initialEntitlements,
   INTERSTITIAL_WARMUP_MS,
+  mayReserveBanner,
   newSession,
   SCANS_PER_REWARD,
   scansRemaining,
@@ -90,15 +92,27 @@ describe('interstitial frequency cap', () => {
   });
 });
 
-describe('space kept for the banner', () => {
-  it('follows the format each phone gets', () => {
-    expect(expectedBannerHeight('android', 411, 914)).toBe(128);
-    expect(expectedBannerHeight('ios', 402, 874)).toBe(63);
+describe('space for the banner', () => {
+  const pending = { ready: false, settled: false, bannerEmptyAt: null };
+
+  it('is kept while an ad may still come, and not once it cannot', () => {
+    expect(mayReserveBanner(pending, T0)).toBe(true);
+    expect(mayReserveBanner({ ...pending, ready: true, settled: true }, T0)).toBe(true);
+    expect(mayReserveBanner({ ...pending, settled: true }, T0)).toBe(false);
   });
-  it('stays within what the ads SDK allows', () => {
-    expect(expectedBannerHeight('android', 360, 480)).toBe(96);
-    expect(expectedBannerHeight('android', 800, 1280)).toBe(150);
-    expect(expectedBannerHeight('ios', 1024, 1366)).toBe(90);
-    expect(expectedBannerHeight('ios', 280, 653)).toBe(50);
+
+  it('is not kept again right after it stayed empty', () => {
+    const empty = { ready: true, settled: true, bannerEmptyAt: T0 };
+    expect(mayReserveBanner(empty, T0 + BANNER_RETRY_MS - 1)).toBe(false);
+    expect(mayReserveBanner(empty, T0 + BANNER_RETRY_MS)).toBe(true);
+  });
+
+  it('is as tall as the last banner at this width, or else as tall as one may be', () => {
+    expect(bannerHeight('android', 411, 914, { width: 411, height: 104 })).toBe(104);
+    expect(bannerHeight('android', 800, 914, { width: 411, height: 104 })).toBe(150);
+    expect(bannerHeight('android', 320, 600, null)).toBe(120);
+    expect(bannerHeight('ios', 375, 667, null)).toBe(90);
+    expect(bannerHeight('ios', 320, 480, null)).toBe(72);
+    expect(bannerHeight('ios', 320, 200, null)).toBe(50);
   });
 });

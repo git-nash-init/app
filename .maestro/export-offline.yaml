@@ -14,7 +14,7 @@ appId: com.milesnap.app
 # Nor may the space kept for one stay behind as an empty box.
 - extendedWaitUntil:
     notVisible:
-      id: ad-slot
+      id: ad-banner
     timeout: 60000
 - takeScreenshot: 15b-no-ad-space
 - scrollUntilVisible:
