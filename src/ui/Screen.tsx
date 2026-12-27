@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
-import { MAX_WIDTH, space, useColors } from './theme';
+import { DISMISS_KEYBOARD, MAX_WIDTH, space, useColors } from './theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -22,7 +22,7 @@ export function Screen({ children, title, subtitle, headerRight, hero, footer }:
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: colors.canvas }]} behavior="padding">
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={DISMISS_KEYBOARD} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {hero ?? <View style={{ height: insets.top }} />}
         <View style={styles.column}>
           <View style={styles.header}>

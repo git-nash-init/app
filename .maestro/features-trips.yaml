@@ -11,6 +11,13 @@ appId: com.milesnap.app
 - tapOn:
     id: trip-distance
 - inputText: '12.4'
+# An iPhone's number pad has no key to close it; dragging the page does.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 25%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 4000
 - scrollUntilVisible:
     element:
       id: trip-from

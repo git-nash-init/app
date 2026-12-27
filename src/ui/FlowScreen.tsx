@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, type ButtonVariant, type IconName } from './Button';
 import { StepProgress } from './Misc';
 import { Text } from './Text';
-import { MAX_WIDTH, space, useColors } from './theme';
+import { DISMISS_KEYBOARD, MAX_WIDTH, space, useColors } from './theme';
 
 export const TOP_BAR_HEIGHT = 56;
 
@@ -101,7 +101,7 @@ export function FlowScreen({ heading, lead, hero, primary, secondary, children, 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: colors.canvas }]} behavior="padding">
       <TopBar {...bar} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={DISMISS_KEYBOARD} showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {hero}
         <View style={styles.column}>
           {heading ? (

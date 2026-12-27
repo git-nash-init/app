@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 /**
  * Design tokens. The source of truth is DESIGN.md in the repository root ("The open
@@ -147,3 +147,6 @@ export function useIsDark(): boolean {
 export function useColors(): Colors {
   return useColorScheme() === 'dark' ? night : day;
 }
+
+/** An iPhone's number pad has no key to close it, so dragging the page does. */
+export const DISMISS_KEYBOARD = Platform.OS === 'ios' ? 'on-drag' : 'none';

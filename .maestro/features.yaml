@@ -19,7 +19,11 @@ appId: com.milesnap.app
     element:
       id: open-vehicles
     direction: DOWN
-    centerElement: true
+# Clear of the bar at the bottom, and slowly: a fast swipe on an iPhone runs past the row.
+- swipe:
+    start: 50%, 55%
+    end: 50%, 42%
+    duration: 1200
 - takeScreenshot: 20-india-settings
 - tapOn:
     id: open-vehicles
@@ -50,6 +54,13 @@ appId: com.milesnap.app
 - tapOn:
     id: odometer-reading
 - inputText: '12400'
+# An iPhone's number pad has no key to close it; dragging the page does.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 25%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 4000
 - scrollUntilVisible:
     element:
       id: odometer-add
